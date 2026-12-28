@@ -4,33 +4,90 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>WeightLog — Personal Tracker</title>
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('wl_theme')||'glass';}catch(e){document.documentElement.dataset.theme='glass';}</script>
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="icon" type="image/png" href="./icon-192.png">
-
 <link rel="manifest" href="./manifest.json">
-
-<meta name="theme-color" content="#1a1a18">
+<meta name="theme-color" content="#060913">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hammer.js/2.0.8/hammer.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-zoom/2.0.1/chartjs-plugin-zoom.min.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --bg: #0d0f0e; --surface: #141716; --surface2: #1c1f1e; --surface3: #232726;
-    --border: #2a2e2c; --accent: #b8e04a; --accent2: #4ae0b8; --accent3: #e04a7a;
-    --text: #e8ede9; --text2: #8a9490; --text3: #5a6460; --goal: #4a9fe0;
-    --radius: 14px; --radius-sm: 8px;
+  /* ───────────── THEMES ─────────────
+     Everything colour-related is a CSS variable. The chart reads the --rgb-* values
+     at render time, so switching theme restyles the chart too. */
+  :root, [data-theme="classic"] {
+    --bg:#0d0f0e; --surface:#141716; --surface2:#1c1f1e; --surface3:#232726;
+    --border:#2a2e2c; --accent:#b8e04a; --accent2:#4ae0b8; --accent3:#e04a7a;
+    --text:#e8ede9; --text2:#8a9490; --text3:#5a6460; --on-accent:#0d0f0e;
+    --radius:14px; --radius-sm:8px;
+    --font-display:'DM Serif Display',serif;
+    --card-bg:var(--surface); --card-shadow:none;
+    --page-bg:var(--bg);
+    --header-rule:var(--border);
+    --bmi-gradient:linear-gradient(to right,#4a9fe0 0%,#b8e04a 30%,#e0c44a 55%,#e04a7a 100%);
+    --btn-bg:var(--accent);
+    --rgb-weight:184,224,74; --rgb-avg:184,224,74; --rgb-prev:138,148,144;
+    --rgb-g2:74,159,224; --rgb-g1:74,224,180; --rgb-fc:255,200,80; --rgb-goal:232,237,233;
+    --rgb-bmi1:74,159,224; --rgb-bmi2:184,224,74; --rgb-bmi3:224,196,74; --rgb-bmi4:224,74,122;
+    --rgb-grid:255,255,255; --rgb-tick:90,100,96; --rgb-tipbg:28,31,30; --rgb-tiptext:232,237,233;
+    --noise-opacity:.5; --ornament:none; --title-prefix:'';
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px; line-height: 1.6; min-height: 100vh; }
-  body::before { content:''; position:fixed; inset:0; pointer-events:none; z-index:9999; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.035'/%3E%3C/svg%3E"); opacity:.5; }
-  .app { max-width: 960px; margin: 0 auto; padding: 32px 20px 80px; }
+  /* Throne of Glass: midnight glass, ice-blue crystal, Fae gold, ember red */
+  [data-theme="glass"] {
+    --bg:#060913; --surface:#0b1020; --surface2:#111833; --surface3:#182246;
+    --border:#243157; --accent:#8fd8ff; --accent2:#e8c872; --accent3:#ff6a4d;
+    --text:#e8eefc; --text2:#97a6c9; --text3:#62729c; --on-accent:#04101c;
+    --radius:10px; --radius-sm:6px;
+    --font-display:'Cinzel','DM Serif Display',serif;
+    --card-bg:linear-gradient(180deg,rgba(143,216,255,.055),rgba(143,216,255,.012) 40%,rgba(0,0,0,0) 100%),var(--surface);
+    --card-shadow:inset 0 1px 0 rgba(190,230,255,.09), 0 12px 34px rgba(0,0,0,.45);
+    --page-bg:
+      radial-gradient(1100px 520px at 50% -140px, rgba(76,120,214,.22), transparent 70%),
+      radial-gradient(800px 420px at 105% 105%, rgba(255,106,77,.10), transparent 70%),
+      radial-gradient(700px 380px at -10% 60%, rgba(143,216,255,.06), transparent 70%),
+      var(--bg);
+    --header-rule:linear-gradient(90deg,rgba(232,200,114,0),rgba(232,200,114,.75) 18%,rgba(232,200,114,.75) 82%,rgba(232,200,114,0));
+    --bmi-gradient:linear-gradient(to right,#6d8cff 0%,#8fd8ff 30%,#e8c872 58%,#ff6a4d 100%);
+    --btn-bg:linear-gradient(180deg,#b6e8ff,#7cc8f2);
+    --rgb-weight:143,216,255; --rgb-avg:143,216,255; --rgb-prev:151,166,201;
+    --rgb-g2:109,140,255; --rgb-g1:232,200,114; --rgb-fc:255,122,80; --rgb-goal:220,230,255;
+    --rgb-bmi1:109,140,255; --rgb-bmi2:143,216,255; --rgb-bmi3:232,200,114; --rgb-bmi4:255,106,77;
+    --rgb-grid:143,190,255; --rgb-tick:98,114,156; --rgb-tipbg:11,16,32; --rgb-tiptext:232,238,252;
+    --noise-opacity:.18; --ornament:block; --title-prefix:'◆';
+  }
 
-  header { display:flex; align-items:center; gap:16px; margin-bottom:48px; border-bottom:1px solid var(--border); padding-bottom:24px; flex-wrap:wrap; }
-  .logo { font-family:'DM Serif Display',serif; font-size:2.4rem; color:var(--accent); letter-spacing:-1px; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html { background:var(--bg); }
+  body { background:var(--page-bg); background-attachment:fixed; color:var(--text); font-family:'DM Sans',sans-serif; font-size:15px; line-height:1.6; min-height:100vh; }
+  body::before { content:''; position:fixed; inset:0; pointer-events:none; z-index:9999; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.035'/%3E%3C/svg%3E"); opacity:var(--noise-opacity); }
+  /* faint star-field, glass theme only */
+  [data-theme="glass"] body::after { content:''; position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.55;
+    background-image:
+      radial-gradient(1px 1px at 12% 18%, rgba(255,255,255,.7), transparent 60%),
+      radial-gradient(1px 1px at 78% 8%,  rgba(190,225,255,.8), transparent 60%),
+      radial-gradient(1.5px 1.5px at 44% 32%, rgba(255,255,255,.55), transparent 60%),
+      radial-gradient(1px 1px at 91% 41%, rgba(255,255,255,.5), transparent 60%),
+      radial-gradient(1px 1px at 5% 64%,  rgba(190,225,255,.6), transparent 60%),
+      radial-gradient(1.5px 1.5px at 63% 77%, rgba(255,255,255,.45), transparent 60%),
+      radial-gradient(1px 1px at 28% 91%, rgba(255,255,255,.5), transparent 60%);
+    background-size:520px 520px; }
+  .app { position:relative; z-index:1; max-width:960px; margin:0 auto; padding:32px 20px 80px; }
+
+  header { display:flex; align-items:center; gap:16px; margin-bottom:48px; padding-bottom:24px; flex-wrap:wrap; position:relative; }
+  header::after { content:''; position:absolute; left:0; right:0; bottom:0; height:1px; background:var(--header-rule); }
+  .brand { display:flex; align-items:center; gap:12px; }
+  .crown { display:var(--ornament); width:30px; height:30px; color:var(--accent2); filter:drop-shadow(0 0 6px rgba(232,200,114,.35)); }
+  .logo { font-family:var(--font-display); font-size:2.4rem; color:var(--accent); letter-spacing:-1px; line-height:1.1; }
   .logo span { color:var(--text2); font-style:italic; }
+  [data-theme="glass"] .logo { font-weight:600; letter-spacing:.04em; font-size:2rem; text-transform:uppercase;
+    background:linear-gradient(180deg,#fff6d6,#e8c872 60%,#b8964a); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  [data-theme="glass"] .logo span { font-style:normal; background:linear-gradient(180deg,#e9f7ff,#8fd8ff); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .logo-sub { display:none; font-family:'DM Mono',monospace; font-size:10px; letter-spacing:3px; text-transform:uppercase; color:var(--text3); margin-top:2px; }
+  [data-theme="glass"] .logo-sub { display:block; }
   .header-right { display:flex; align-items:center; gap:12px; margin-left:auto; flex-wrap:wrap; }
+  .theme-select { font-family:'DM Mono',monospace; font-size:11px; padding:6px 10px; border-radius:var(--radius-sm); cursor:pointer; }
 
   .sync-badge { display:flex; align-items:center; gap:7px; font-family:'DM Mono',monospace; font-size:11px; padding:6px 12px; border-radius:999px; border:1px solid var(--border); color:var(--text3); transition:all .3s; }
   .sync-badge.connected { border-color:var(--accent2); color:var(--accent2); }
@@ -42,14 +99,17 @@
 
   .unit-toggle { display:flex; border-radius:var(--radius-sm); overflow:hidden; border:1px solid var(--border); }
   .unit-btn { background:none; border:none; color:var(--text3); font-family:'DM Mono',monospace; font-size:12px; padding:6px 16px; cursor:pointer; transition:all .15s; }
-  .unit-btn.active { background:var(--accent); color:#0d0f0e; font-weight:600; }
+  .unit-btn.active { background:var(--btn-bg); color:var(--on-accent); font-weight:600; }
 
   .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; }
   .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:16px; }
   @media (max-width:640px) { .grid2,.grid3 { grid-template-columns:1fr; } }
 
-  .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:24px; transition:border-color .2s; }
+  .card { background:var(--card-bg); border:1px solid var(--border); border-radius:var(--radius); padding:24px; box-shadow:var(--card-shadow); transition:border-color .2s; }
+  [data-theme="glass"] .card:hover { border-color:rgba(143,216,255,.32); }
   .card-title { font-family:'DM Mono',monospace; font-size:10px; text-transform:uppercase; letter-spacing:2.5px; color:var(--text3); margin-bottom:16px; }
+  [data-theme="glass"] .card-title { color:var(--accent2); }
+  .card-title::before { content:var(--title-prefix); margin-right:8px; font-size:8px; vertical-align:2px; color:var(--accent2); }
 
   .input-row { display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; }
   .field { display:flex; flex-direction:column; gap:6px; }
@@ -57,53 +117,69 @@
   input[type=number], input[type=date], input[type=text], input[type=password], input[type=url], select {
     background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm);
     color:var(--text); font-family:'DM Mono',monospace; font-size:14px; padding:10px 14px;
-    outline:none; transition:border-color .2s, background .2s; -moz-appearance:textfield;
+    outline:none; transition:border-color .2s, background .2s; -moz-appearance:textfield; color-scheme:dark;
   }
   input[type=number]::-webkit-inner-spin-button { -webkit-appearance:none; }
   input:focus, select:focus { border-color:var(--accent); background:var(--surface3); }
 
-  .btn { background:var(--accent); color:#0d0f0e; border:none; border-radius:var(--radius-sm); font-family:'DM Sans',sans-serif; font-weight:600; font-size:14px; padding:10px 22px; cursor:pointer; transition:opacity .15s, transform .1s; white-space:nowrap; }
-  .btn:hover { opacity:.88; } .btn:active { transform:scale(.97); } .btn:disabled { opacity:.4; cursor:not-allowed; transform:none; }
+  .btn { background:var(--btn-bg); color:var(--on-accent); border:none; border-radius:var(--radius-sm); font-family:'DM Sans',sans-serif; font-weight:600; font-size:14px; padding:10px 22px; cursor:pointer; transition:opacity .15s, transform .1s, box-shadow .2s; white-space:nowrap; }
+  [data-theme="glass"] .btn:not(.btn-ghost) { box-shadow:0 0 0 1px rgba(143,216,255,.35), 0 4px 18px rgba(143,216,255,.18); }
+  .btn:hover { opacity:.9; } .btn:active { transform:scale(.97); } .btn:disabled { opacity:.4; cursor:not-allowed; transform:none; }
   .btn-ghost { background:transparent; border:1px solid var(--border); color:var(--text2); }
   .btn-ghost:hover { border-color:var(--accent); color:var(--accent); opacity:1; }
   .btn-sm { padding:7px 14px; font-size:12px; }
+  .link-btn { background:none; border:none; color:var(--accent); font:inherit; cursor:pointer; text-decoration:underline; padding:0 2px; }
 
-  .stat-value { font-family:'DM Serif Display',serif; font-size:2.8rem; line-height:1; margin-bottom:4px; color:var(--text); }
+  .stat-value { font-family:var(--font-display); font-size:2.8rem; line-height:1; margin-bottom:4px; color:var(--text); }
+  [data-theme="glass"] .stat-value { font-size:2.4rem; font-weight:600; }
   .stat-value.positive { color:var(--accent3); } .stat-value.negative { color:var(--accent); }
   .stat-label { font-size:11px; color:var(--text3); font-family:'DM Mono',monospace; text-transform:uppercase; letter-spacing:1.5px; }
   .stat-delta { font-family:'DM Mono',monospace; font-size:12px; margin-top:6px; }
   .delta-up { color:var(--accent3); } .delta-down { color:var(--accent); } .delta-neutral { color:var(--text3); }
 
-  .chart-wrap { position:relative; height:300px; }
+  .chart-wrap { position:relative; height:320px; }
   .tabs { display:flex; gap:4px; margin-bottom:20px; }
   .tab { background:none; border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text3); font-family:'DM Sans',sans-serif; font-size:13px; padding:7px 16px; cursor:pointer; transition:all .15s; }
-  .tab.active { background:var(--accent); border-color:var(--accent); color:#0d0f0e; font-weight:600; }
+  .tab:hover { color:var(--text); border-color:var(--text3); }
+  .tab.active { background:var(--btn-bg); border-color:var(--accent); color:var(--on-accent); font-weight:600; }
 
-  .bmi-bar { height:10px; border-radius:999px; background:linear-gradient(to right,#4a9fe0 0%,#b8e04a 30%,#e0c44a 55%,#e04a7a 100%); position:relative; margin:16px 0 24px; }
+  .chart-controls { display:flex; flex-direction:column; gap:10px; margin-bottom:16px; }
+  .ctl-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .ctl-label { font-family:'DM Mono',monospace; font-size:10px; text-transform:uppercase; letter-spacing:1.5px; color:var(--text3); min-width:58px; }
+  .chart-controls .tabs { margin-bottom:0; flex-wrap:wrap; }
+  .chart-controls .tab { padding:5px 11px; font-size:12px; }
+  .chart-controls input[type=date] { padding:5px 10px; font-size:12px; }
+  .check { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text2); cursor:pointer; user-select:none; }
+  .check input { accent-color:var(--accent); }
+  .chart-note { font-family:'DM Mono',monospace; font-size:11px; color:var(--text3); margin-top:8px; min-height:16px; line-height:1.5; }
+
+  .bmi-bar { height:10px; border-radius:999px; background:var(--bmi-gradient); position:relative; margin:16px 0 24px; }
   .bmi-needle { position:absolute; top:50%; transform:translate(-50%,-50%); width:14px; height:14px; border-radius:50%; background:var(--text); border:2px solid var(--bg); transition:left .5s cubic-bezier(.34,1.56,.64,1); }
   .bmi-labels { display:flex; justify-content:space-between; font-family:'DM Mono',monospace; font-size:10px; color:var(--text3); }
-  .bmi-value { font-family:'DM Serif Display',serif; font-size:3rem; line-height:1; }
+  .bmi-value { font-family:var(--font-display); font-size:3rem; line-height:1; }
   .bmi-cat { font-size:12px; font-family:'DM Mono',monospace; text-transform:uppercase; letter-spacing:2px; margin-top:4px; }
 
   .history-table { width:100%; border-collapse:collapse; font-size:13px; }
-  .history-table th { font-family:'DM Mono',monospace; font-size:10px; text-transform:uppercase; letter-spacing:2px; color:var(--text3); text-align:left; padding:0 12px 10px; border-bottom:1px solid var(--border); }
+  .history-table th { font-family:'DM Mono',monospace; font-size:10px; text-transform:uppercase; letter-spacing:2px; color:var(--text3); text-align:left; padding:0 12px 10px; border-bottom:1px solid var(--border); position:sticky; top:0; background:var(--surface); }
   .history-table td { padding:10px 12px; border-bottom:1px solid var(--surface3); vertical-align:middle; }
   .history-table tr:last-child td { border-bottom:none; }
   .history-table tr:hover td { background:var(--surface2); }
+  .history-table tr.phase-prev td { opacity:.5; }
+  .badge-start { display:inline-block; font-family:'DM Mono',monospace; font-size:10px; letter-spacing:1px; text-transform:uppercase; color:var(--accent2); border:1px solid var(--accent2); border-radius:999px; padding:1px 8px; margin-right:6px; }
   .del-btn { background:none; border:none; color:var(--text3); cursor:pointer; font-size:16px; padding:2px 6px; border-radius:4px; transition:color .15s; }
   .del-btn:hover { color:var(--accent3); }
 
   .goal-info { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text2); margin-top:10px; }
-  .goal-dot { width:10px; height:3px; border-radius:2px; }
   .empty { text-align:center; padding:40px 20px; color:var(--text3); font-family:'DM Mono',monospace; font-size:13px; }
   .empty span { display:block; font-size:2.5rem; margin-bottom:12px; }
   .alert { background:var(--surface2); border-left:3px solid var(--accent); border-radius:var(--radius-sm); padding:12px 16px; font-size:13px; color:var(--text2); margin-top:12px; display:none; }
   .alert.show { display:block; }
   .section-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:10px; }
-  .section-title { font-family:'DM Serif Display',serif; font-size:1.5rem; color:var(--text); }
+  .section-title { font-family:var(--font-display); font-size:1.5rem; color:var(--text); }
+  [data-theme="glass"] .section-title { font-size:1.15rem; font-weight:600; letter-spacing:.08em; text-transform:uppercase; }
 
   /* SYNC PANEL */
-  .sync-panel { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; margin-bottom:16px; }
+  .sync-panel { background:var(--card-bg); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; margin-bottom:16px; box-shadow:var(--card-shadow); }
   .sync-panel-header { display:flex; align-items:center; gap:12px; padding:16px 24px; cursor:pointer; user-select:none; transition:background .15s; }
   .sync-panel-header:hover { background:var(--surface2); }
   .sync-panel-title { font-family:'DM Mono',monospace; font-size:11px; text-transform:uppercase; letter-spacing:2px; color:var(--text2); }
@@ -112,41 +188,45 @@
   .sync-panel-chevron.open { transform:rotate(180deg); }
   .sync-panel-body { border-top:1px solid var(--border); padding:24px; display:none; }
   .sync-panel-body.open { display:block; }
-
   .steps-box { background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:20px; margin-bottom:22px; display:flex; flex-direction:column; gap:14px; }
   .step-row { display:flex; gap:12px; font-size:13px; color:var(--text2); line-height:1.65; }
   .step-n { width:22px; height:22px; border-radius:50%; background:var(--surface3); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-family:'DM Mono',monospace; font-size:10px; color:var(--accent); flex-shrink:0; margin-top:2px; }
-  .step-row a { color:var(--accent); text-decoration:none; }
-  .step-row a:hover { text-decoration:underline; }
+  .step-row a { color:var(--accent); text-decoration:none; } .step-row a:hover { text-decoration:underline; }
   .step-row code { font-family:'DM Mono',monospace; background:var(--surface3); padding:1px 6px; border-radius:3px; font-size:12px; color:var(--text); word-break:break-all; }
-
   .url-row { display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; margin-bottom:14px; }
   .sync-actions { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
   .sync-msg { font-family:'DM Mono',monospace; font-size:12px; color:var(--text3); margin-top:12px; min-height:18px; }
   .sync-msg.ok { color:var(--accent2); } .sync-msg.err { color:var(--accent3); }
 
-
-  /* LEGEND INTERACTIVITY */
-  .legend-item { cursor:pointer; transition:opacity .15s; border-radius:6px; padding:4px 8px; user-select:none; }
+  /* LEGEND */
+  .legend-item { cursor:pointer; transition:opacity .15s; border-radius:6px; padding:4px 8px; user-select:none; margin-top:0; }
   .legend-item:hover { background:var(--surface2); }
-  .legend-item.hidden { opacity:0.35; text-decoration:line-through; }
-  .legend-swatch { width:10px; height:3px; border-radius:2px; flex-shrink:0; }
+  .legend-item.hidden { opacity:.35; text-decoration:line-through; }
+  .legend-swatch { width:12px; height:3px; border-radius:2px; flex-shrink:0; }
+  .sw-weight{background:rgb(var(--rgb-weight))} .sw-avg{background:rgba(var(--rgb-avg),.55)} .sw-prev{background:rgb(var(--rgb-prev))}
+  .sw-g2{background:rgb(var(--rgb-g2))} .sw-g1{background:rgb(var(--rgb-g1))} .sw-fc{background:rgb(var(--rgb-fc))}
+  .sw-goal{background:rgb(var(--rgb-goal))} .sw-bmi{background:rgb(var(--rgb-bmi2))}
 
-  /* TREND ANALYSIS */
-  .trend-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
-  @media(max-width:640px){ .trend-grid { grid-template-columns:1fr; } }
+  /* TREND */
+  .trend-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; }
+  @media(max-width:760px){ .trend-grid { grid-template-columns:1fr; } }
   .trend-period { font-family:'DM Mono',monospace; font-size:10px; text-transform:uppercase; letter-spacing:2px; color:var(--text3); margin-bottom:14px; }
-  .trend-rate { font-family:'DM Serif Display',serif; font-size:2.2rem; line-height:1; margin-bottom:4px; }
-  .trend-rate.losing { color:var(--accent); }
-  .trend-rate.gaining { color:var(--accent3); }
-  .trend-rate.flat { color:var(--text2); }
+  .trend-rate { font-family:var(--font-display); font-size:2.2rem; line-height:1; margin-bottom:4px; }
+  .trend-rate.losing { color:var(--accent); } .trend-rate.gaining { color:var(--accent3); } .trend-rate.flat { color:var(--text2); }
   .trend-sub { font-size:12px; font-family:'DM Mono',monospace; color:var(--text2); margin-top:6px; }
+  .trend-span { font-size:11px; font-family:'DM Mono',monospace; color:var(--text3); margin-top:4px; }
   .trend-pace { display:flex; flex-direction:column; gap:6px; margin-top:14px; padding-top:14px; border-top:1px solid var(--border); }
-  .pace-row { display:flex; align-items:center; gap:10px; font-size:12px; font-family:'DM Mono',monospace; }
+  .pace-row { display:flex; align-items:center; gap:10px; font-size:11px; font-family:'DM Mono',monospace; color:var(--text3); }
+  .pace-name { width:62px; flex-shrink:0; }
   .pace-bar-wrap { flex:1; height:5px; background:var(--surface3); border-radius:999px; overflow:hidden; }
   .pace-bar { height:100%; border-radius:999px; transition:width .5s ease; }
-  .pace-label { color:var(--text3); width:70px; text-align:right; flex-shrink:0; }
-  .trend-empty { color:var(--text3); font-family:'DM Mono',monospace; font-size:12px; padding:8px 0; }
+  .pace-pct { width:38px; text-align:right; flex-shrink:0; }
+
+  /* FRESH START */
+  .fs-box { margin-top:18px; padding-top:18px; border-top:1px solid var(--border); }
+  .fs-desc { font-size:12px; color:var(--text3); margin-bottom:12px; line-height:1.55; }
+  .fs-current { font-size:12px; font-family:'DM Mono',monospace; color:var(--text2); margin-bottom:12px; line-height:1.6; }
+  .fs-current strong { color:var(--accent2); font-weight:500; }
 
   ::-webkit-scrollbar { width:6px; }
   ::-webkit-scrollbar-track { background:var(--surface); }
@@ -157,8 +237,18 @@
 <div class="app">
 
 <header>
-  <div class="logo">Weight<span>Log</span></div>
+  <div class="brand">
+    <svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18.5h18l-1.6-10-4.6 4.2L12 5.5 9.2 12.7 4.6 8.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M3.6 21h16.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+    <div>
+      <div class="logo">Weight<span>Log</span></div>
+      <div class="logo-sub">Champion's ledger</div>
+    </div>
+  </div>
   <div class="header-right">
+    <select id="themeSel" class="theme-select" onchange="setTheme(this.value)" title="Theme">
+      <option value="glass">Throne of Glass</option>
+      <option value="classic">Classic</option>
+    </select>
     <div class="sync-badge" id="syncBadge">
       <div class="sync-dot" id="syncDot"></div>
       <span id="syncLabel">Local only</span>
@@ -179,34 +269,12 @@
     <div class="sync-panel-chevron" id="syncChevron">▼</div>
   </div>
   <div class="sync-panel-body" id="syncPanelBody">
-
     <div class="steps-box">
-      <div class="step-row">
-        <div class="step-n">1</div>
-        <div>Open your Google Sheet → click <strong>Extensions</strong> in the menu bar → <strong>Apps Script</strong>. A new tab opens with a code editor.</div>
-      </div>
-      <div class="step-row">
-        <div class="step-n">2</div>
-        <div>Select all the default code and delete it. Paste in the Apps Script code from the README, then click <strong>Save</strong> (💾 or Ctrl+S).</div>
-      </div>
-      <div class="step-row">
-        <div class="step-n">3</div>
-        <div>Click <strong>Deploy → New deployment</strong>. Click the ⚙️ gear next to "Select type" and choose <strong>Web app</strong>.</div>
-      </div>
-      <div class="step-row">
-        <div class="step-n">4</div>
-        <div>Set <strong>Execute as: Me</strong> and <strong>Who has access: Anyone</strong>. Click <strong>Deploy</strong>.</div>
-      </div>
-      <div class="step-row">
-        <div class="step-n">5</div>
-        <div>Google will ask you to authorize — click <strong>Review permissions → Advanced → Go to WeightLog (unsafe)</strong> → <strong>Allow</strong>. (The "unsafe" warning is just because the app isn't published in the Workspace Marketplace — it's your own script.)</div>
-      </div>
-      <div class="step-row">
-        <div class="step-n">6</div>
-        <div>Copy the <strong>Web app URL</strong> — it starts with <code>https://script.google.com/macros/s/</code> — and paste it below.</div>
-      </div>
+      <div class="step-row"><div class="step-n">1</div><div>Open your Google Sheet → <strong>Extensions</strong> → <strong>Apps Script</strong>.</div></div>
+      <div class="step-row"><div class="step-n">2</div><div>Replace the default code with the Apps Script from the repo README, then <strong>Save</strong>.</div></div>
+      <div class="step-row"><div class="step-n">3</div><div>First time: <strong>Deploy → New deployment → Web app</strong>, <strong>Execute as: Me</strong>, <strong>Who has access: Anyone</strong>. Later script edits: <strong>Deploy → Manage deployments → ✏️ → Version: New version</strong> — this keeps the same URL.</div></div>
+      <div class="step-row"><div class="step-n">4</div><div>Authorize when asked (<strong>Advanced → Go to … (unsafe) → Allow</strong>; it's your own script), then paste the <code>/exec</code> Web app URL below.</div></div>
     </div>
-
     <div class="url-row">
       <div class="field" style="flex:1;min-width:280px">
         <label>Apps Script Web App URL</label>
@@ -214,9 +282,8 @@
       </div>
     </div>
     <div class="sync-actions">
-      <button class="btn" onclick="connectScript()">Connect &amp; Pull</button>
-      <button class="btn btn-ghost" id="btnPush" onclick="pushToScript()" disabled>↑ Push all</button>
-      <button class="btn btn-ghost" id="btnPull" onclick="pullFromScript()" disabled>↓ Pull latest</button>
+      <button class="btn" onclick="connectScript()">Connect &amp; Sync</button>
+      <button class="btn btn-ghost" id="btnSync" onclick="syncNow({manual:true})" disabled>↻ Sync now</button>
       <button class="btn btn-ghost btn-sm" onclick="disconnectScript()" style="color:var(--accent3);border-color:var(--accent3);margin-left:auto">Disconnect</button>
     </div>
     <div class="sync-msg" id="syncMsg"></div>
@@ -237,9 +304,9 @@
 
 <!-- STATS -->
 <div class="grid3">
-  <div class="card"><div class="card-title">vs Yesterday</div><div class="stat-value" id="sv-yesterday">—</div><div class="stat-label unit-label">lbs</div><div class="stat-delta" id="sd-yesterday">No prior entry</div></div>
-  <div class="card"><div class="card-title">vs Last Week</div><div class="stat-value" id="sv-week">—</div><div class="stat-label unit-label">lbs</div><div class="stat-delta" id="sd-week">No prior entry</div></div>
-  <div class="card"><div class="card-title">vs Last Month</div><div class="stat-value" id="sv-month">—</div><div class="stat-label unit-label">lbs</div><div class="stat-delta" id="sd-month">No prior entry</div></div>
+  <div class="card"><div class="card-title">vs Yesterday</div><div class="stat-value" id="sv-yesterday">—</div><div class="stat-label"><span class="unit-label">lbs</span></div><div class="stat-delta" id="sd-yesterday">No prior entry</div></div>
+  <div class="card"><div class="card-title">vs Last Week</div><div class="stat-value" id="sv-week">—</div><div class="stat-label"><span class="unit-label">lbs</span></div><div class="stat-delta" id="sd-week">No prior entry</div></div>
+  <div class="card"><div class="card-title">vs Last Month</div><div class="stat-value" id="sv-month">—</div><div class="stat-label"><span class="unit-label">lbs</span></div><div class="stat-delta" id="sd-month">No prior entry</div></div>
 </div>
 
 <!-- CHART -->
@@ -249,60 +316,87 @@
       <div class="section-title">Progress Chart</div>
       <span id="zoomHint" style="font-family:'DM Mono',monospace;font-size:10px;color:var(--text3);display:none">scroll to zoom · drag to pan</span>
     </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-      <div class="tabs" style="margin-bottom:0">
-        <button class="tab active" onclick="setRange(30,this)">30d</button>
-        <button class="tab" onclick="setRange(90,this)">90d</button>
-        <button class="tab" onclick="setRange(180,this)">6mo</button>
-        <button class="tab" onclick="setRange(0,this)">All</button>
+  </div>
+
+  <div class="chart-controls">
+    <div class="ctl-row">
+      <span class="ctl-label">Range</span>
+      <div class="tabs" id="rangeTabs">
+        <button class="tab" data-range="1W"    onclick="setRange('1W')">1W</button>
+        <button class="tab" data-range="2W"    onclick="setRange('2W')">2W</button>
+        <button class="tab" data-range="1M"    onclick="setRange('1M')">1M</button>
+        <button class="tab" data-range="3M"    onclick="setRange('3M')">3M</button>
+        <button class="tab" data-range="6M"    onclick="setRange('6M')">6M</button>
+        <button class="tab" data-range="1Y"    onclick="setRange('1Y')">1Y</button>
+        <button class="tab" data-range="YTD"   onclick="setRange('YTD')">YTD</button>
+        <button class="tab" data-range="START" id="rg-START" onclick="setRange('START')">Since start</button>
+        <button class="tab" data-range="ALL"   onclick="setRange('ALL')">All</button>
+        <button class="tab" data-range="CUSTOM" onclick="setRange('CUSTOM')">Custom</button>
       </div>
-      <div style="display:flex;align-items:center;gap:6px;margin-left:4px">
-        <span style="font-family:'DM Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--text3)">+ Forecast</span>
-        <div class="tabs" style="margin-bottom:0">
-          <button class="tab" id="fc-off" onclick="setForecast(0,this)">Off</button>
-          <button class="tab" id="fc-1mo" onclick="setForecast(30,this)">1mo</button>
-          <button class="tab" id="fc-3mo" onclick="setForecast(90,this)">3mo</button>
-          <button class="tab" id="fc-6mo" onclick="setForecast(180,this)">6mo</button>
-          <button class="tab" id="fc-12mo" onclick="setForecast(365,this)">12mo</button>
-        </div>
+      <div id="customRange" style="display:none;align-items:center;gap:6px">
+        <input type="date" id="rangeFrom" onchange="setCustom()"> <span style="color:var(--text3)">→</span> <input type="date" id="rangeTo" onchange="setCustom()">
       </div>
     </div>
+    <div class="ctl-row">
+      <span class="ctl-label">Forecast</span>
+      <div class="tabs" id="fcTabs">
+        <button class="tab" data-fc="0"   onclick="setForecast(0)">Off</button>
+        <button class="tab" data-fc="30"  onclick="setForecast(30)">1mo</button>
+        <button class="tab" data-fc="90"  onclick="setForecast(90)">3mo</button>
+        <button class="tab" data-fc="180" onclick="setForecast(180)">6mo</button>
+        <button class="tab" data-fc="365" onclick="setForecast(365)">12mo</button>
+      </div>
+      <span class="ctl-label" style="min-width:0;margin-left:6px">based on</span>
+      <div class="tabs" id="basisTabs">
+        <button class="tab" data-basis="week"    onclick="setBasis('week')">Last week</button>
+        <button class="tab" data-basis="month"   onclick="setBasis('month')">Last month</button>
+        <button class="tab" data-basis="overall" onclick="setBasis('overall')">Overall</button>
+      </div>
+    </div>
+    <label class="check" id="prevToggle" style="display:none"><input type="checkbox" id="showPrev" onchange="setShowPrev(this.checked)"> Show data from before your fresh start</label>
   </div>
+
   <div class="chart-wrap"><canvas id="weightChart"></canvas></div>
   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:14px;">
-  <div id="chartLegend" style="display:flex;flex-wrap:wrap;gap:10px;">
-    <div class="goal-info legend-item" data-trace="Weight" onclick="toggleTrace(this)" title="Click to hide"><div class="legend-swatch" style="background:var(--accent)"></div> Logged weight</div>
-    <div class="goal-info legend-item" data-trace="7-day avg" onclick="toggleTrace(this)" title="Click to hide"><div class="legend-swatch" style="background:var(--accent);opacity:.5"></div> 7-day average</div>
-    <div class="goal-info legend-item" data-trace="−2 lbs/wk" onclick="toggleTrace(this)" title="Click to hide"><div class="legend-swatch" style="background:rgba(74,159,224,0.9)"></div> −2 lbs/week</div>
-    <div class="goal-info legend-item" data-trace="−1 lb/wk" onclick="toggleTrace(this)" title="Click to hide"><div class="legend-swatch" style="background:rgba(74,224,180,0.7)"></div> −1 lb/week</div>
-    <div class="goal-info legend-item" id="fcLegend" data-trace="Forecast (current trend)" onclick="toggleTrace(this)" title="Click to hide" style="display:none"><div class="legend-swatch" style="background:rgba(255,200,80,0.9)"></div> Forecast</div>
-    <div class="goal-info legend-item" id="bmiLegend" data-trace="BMI" onclick="toggleTrace(this)" title="Click to hide" style="display:none"><div class="legend-swatch" style="background:rgba(184,224,74,0.5)"></div> BMI thresholds</div>
+    <div id="chartLegend" style="display:flex;flex-wrap:wrap;gap:6px;">
+      <div class="goal-info legend-item" data-trace="weight" onclick="toggleTrace(this)" title="Click to hide / show"><div class="legend-swatch sw-weight"></div> Logged weight</div>
+      <div class="goal-info legend-item" data-trace="avg"    onclick="toggleTrace(this)" title="Click to hide / show"><div class="legend-swatch sw-avg"></div> 7-day average</div>
+      <div class="goal-info legend-item" data-trace="prev" id="lg-prev" onclick="toggleTrace(this)" title="Click to hide / show" style="display:none"><div class="legend-swatch sw-prev"></div> Before fresh start</div>
+      <div class="goal-info legend-item" data-trace="g2"     onclick="toggleTrace(this)" title="Click to hide / show"><div class="legend-swatch sw-g2"></div> −2 lb/week pace</div>
+      <div class="goal-info legend-item" data-trace="g1"     onclick="toggleTrace(this)" title="Click to hide / show"><div class="legend-swatch sw-g1"></div> −1 lb/week pace</div>
+      <div class="goal-info legend-item" data-trace="goal" id="lg-goal" onclick="toggleTrace(this)" title="Click to hide / show" style="display:none"><div class="legend-swatch sw-goal"></div> Goal weight</div>
+      <div class="goal-info legend-item" data-trace="forecast" id="lg-forecast" onclick="toggleTrace(this)" title="Click to hide / show" style="display:none"><div class="legend-swatch sw-fc"></div> Forecast</div>
+      <div class="goal-info legend-item" data-trace="bmi" id="lg-bmi" onclick="toggleTrace(this)" title="Click to hide / show" style="display:none"><div class="legend-swatch sw-bmi"></div> BMI thresholds</div>
+    </div>
+    <button id="resetZoomBtn" class="btn btn-ghost btn-sm" onclick="resetZoom()" style="display:none">↺ Reset zoom</button>
   </div>
-  <button id="resetZoomBtn" onclick="resetZoom()" style="display:none;background:transparent;border:1px solid var(--border);color:var(--text3);font-family:'DM Mono',monospace;font-size:11px;padding:5px 12px;border-radius:6px;cursor:pointer;transition:all .15s;white-space:nowrap" onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--accent)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text3)'">↺ Reset zoom</button>
-  </div>
+  <div class="chart-note" id="chartNote"></div>
 </div>
-
 
 <!-- TREND ANALYSIS -->
 <div class="card" style="margin-bottom:16px">
   <div class="section-header" style="margin-bottom:16px">
     <div class="section-title">Trend Analysis</div>
-    <div style="font-size:12px;color:var(--text3);font-family:'DM Mono',monospace">linear regression</div>
+    <div style="font-size:12px;color:var(--text3);font-family:'DM Mono',monospace">linear regression · measured from your latest entry</div>
   </div>
-  <div class="trend-grid" id="trendGrid">
+  <div class="trend-grid">
     <div>
       <div class="trend-period">Last 7 days</div>
-      <div id="trend7-rate" class="trend-rate flat">—</div>
-      <div id="trend7-unit" class="stat-label unit-label" style="margin-bottom:4px">lbs</div>
-      <div id="trend7-sub" class="trend-sub"></div>
-      <div id="trend7-pace" class="trend-pace"></div>
+      <div id="tW-rate" class="trend-rate flat">—</div>
+      <div class="stat-label"><span class="unit-label">lbs</span> / week</div>
+      <div id="tW-sub" class="trend-sub"></div><div id="tW-span" class="trend-span"></div><div id="tW-pace" class="trend-pace"></div>
     </div>
     <div>
       <div class="trend-period">Last 30 days</div>
-      <div id="trend30-rate" class="trend-rate flat">—</div>
-      <div id="trend30-unit" class="stat-label unit-label" style="margin-bottom:4px">lbs</div>
-      <div id="trend30-sub" class="trend-sub"></div>
-      <div id="trend30-pace" class="trend-pace"></div>
+      <div id="tM-rate" class="trend-rate flat">—</div>
+      <div class="stat-label"><span class="unit-label">lbs</span> / week</div>
+      <div id="tM-sub" class="trend-sub"></div><div id="tM-span" class="trend-span"></div><div id="tM-pace" class="trend-pace"></div>
+    </div>
+    <div>
+      <div class="trend-period" id="tO-title">Overall</div>
+      <div id="tO-rate" class="trend-rate flat">—</div>
+      <div class="stat-label"><span class="unit-label">lbs</span> / week</div>
+      <div id="tO-sub" class="trend-sub"></div><div id="tO-span" class="trend-span"></div><div id="tO-pace" class="trend-pace"></div>
     </div>
   </div>
 </div>
@@ -312,9 +406,9 @@
   <div class="card">
     <div class="card-title">BMI Calculator</div>
     <div style="display:flex;gap:20px;margin-bottom:16px;flex-wrap:wrap;">
-      <div class="field"><label>Height (ft)</label><input type="number" id="bmiHFt" placeholder="5" min="3" max="8" style="width:70px" oninput="calcBMI()"></div>
-      <div class="field"><label>Height (in)</label><input type="number" id="bmiHIn" placeholder="9" min="0" max="11" style="width:70px" oninput="calcBMI()"></div>
-      <div class="field" id="bmiHeightCm" style="display:none"><label>Height (cm)</label><input type="number" id="bmiHCm" placeholder="175" style="width:90px" oninput="calcBMI()"></div>
+      <div class="field"><label>Height (ft)</label><input type="number" id="bmiHFt" placeholder="5" min="3" max="8" style="width:70px" oninput="onHeight()"></div>
+      <div class="field"><label>Height (in)</label><input type="number" id="bmiHIn" placeholder="9" min="0" max="11" style="width:70px" oninput="onHeight()"></div>
+      <div class="field" id="bmiHeightCm" style="display:none"><label>Height (cm)</label><input type="number" id="bmiHCm" placeholder="175" style="width:90px" oninput="onHeight()"></div>
     </div>
     <div id="bmiResult" style="display:none">
       <div class="bmi-value" id="bmiValue">—</div>
@@ -324,15 +418,21 @@
     </div>
     <div id="bmiEmpty" style="color:var(--text3);font-size:13px;font-family:'DM Mono',monospace;margin-top:8px">Enter height to calculate BMI from latest entry</div>
   </div>
+
   <div class="card">
-    <div class="card-title">Goal Settings</div>
+    <div class="card-title">Goal &amp; Fresh Start</div>
     <div class="field" style="margin-bottom:14px"><label>Goal Weight (<span class="unit-label">lbs</span>)</label><input type="number" id="goalWeight" placeholder="150" step="0.5" oninput="saveGoal()" style="width:140px"></div>
-    <div class="field" style="margin-bottom:14px"><label>Start Date (goal line)</label><input type="date" id="goalDate" oninput="saveGoal()"></div>
-    <div id="goalETA"></div>
-    <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);font-size:12px;color:var(--text3);font-family:'DM Mono',monospace;">
-      <span style="color:rgba(74,159,224,0.9)">━━</span> −2 lbs/week &nbsp;
-      <span style="color:rgba(74,224,180,0.7)">╌╌</span> −1 lb/week<br>
-      Lines anchor to first entry (or start date if set)
+    <div id="goalETA" style="font-size:13px;line-height:1.7"></div>
+
+    <div class="fs-box">
+      <div class="fs-desc">Starting over? A fresh start resets your trends, pace lines and forecast to a new date. <strong>Nothing is deleted</strong> — earlier entries stay in your history and your sheet, shown faded on the chart.</div>
+      <div class="fs-current" id="fsCurrent"></div>
+      <div class="input-row">
+        <div class="field"><label>Start date</label><input type="date" id="fsDate"></div>
+        <div class="field"><label>Start weight (<span class="unit-label">lbs</span>)</label><input type="number" id="fsWeight" step="0.1" placeholder="0.0" style="width:110px"></div>
+        <button class="btn btn-ghost" onclick="startFresh()">⟳ Start fresh</button>
+      </div>
+      <div class="alert" id="fsAlert"></div>
     </div>
   </div>
 </div>
@@ -355,640 +455,619 @@
 </div>
 
 <script>
-// ─── STATE ────────────────────────────────────────────────────────────────────
-let unit='lbs', chartRange=30, forecastDays=0, chart=null, entries=[], goalWeight=null, goalDate=null, heightM=0;
-const hiddenTraces=new Set();
-let gsUrl='', gsConnected=false;
+// ═══════════════════════════════ STATE ═══════════════════════════════════════
+const LB_PER_KG = 2.20462;
+const DEFAULT_GS_URL = 'https://script.google.com/macros/s/AKfycbySqhltTfTnkbOmhw6PfnZM5tGqjTsHC2Yys0BoCQWy5SKsUxkMnvhlYnP8hZ9ddGFHQw/exec';
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-// ─── INIT ─────────────────────────────────────────────────────────────────────
-function init(){
-  entries=JSON.parse(localStorage.getItem('wl_entries')||'[]');
-  unit=localStorage.getItem('wl_unit')||'lbs';
-  goalWeight=parseFloat(localStorage.getItem('wl_goal'))||null;
-  goalDate=localStorage.getItem('wl_goalDate')||null;
-  gsUrl=localStorage.getItem('gs_url')||'https://script.google.com/macros/s/AKfycbySqhltTfTnkbOmhw6PfnZM5tGqjTsHC2Yys0BoCQWy5SKsUxkMnvhlYnP8hZ9ddGFHQw/exec';
-  gsConnected=!!gsUrl;
+let unit = 'lbs', heightM = 0, goalWeight = null;
+let entries = [];                       // [{date:'YYYY-MM-DD', weight:<lbs>, note:'', start:false}] sorted ascending
+let prefs = { range:'1M', customFrom:'', customTo:'', forecast:0, basis:'month', showPrev:true };
+let chart = null, hintShown = false;
+const hiddenTraces = new Set();
+let gsUrl = '', gsConnected = false;
+let dirty = { up:{}, del:{} }, rev = 0;  // local changes not yet confirmed in the sheet
+let syncChain = Promise.resolve(), lastSyncAt = 0;
 
-  document.getElementById('bmiHFt').value=localStorage.getItem('bmi_ft')||'';
-  document.getElementById('bmiHIn').value=localStorage.getItem('bmi_in')||'';
-  document.getElementById('bmiHCm').value=localStorage.getItem('bmi_cm')||'';
-  document.getElementById('inputDate').value=today();
-  if(goalWeight) document.getElementById('goalWeight').value=disp(goalWeight);
-  if(goalDate) document.getElementById('goalDate').value=goalDate;
-  document.getElementById('gsUrl').value=gsUrl;
+// ═══════════════════════════ DATES (local time, never UTC) ═══════════════════
+function iso(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function today(){ return iso(new Date()); }
+function addDays(s,n){ const d=new Date(s+'T12:00:00'); d.setDate(d.getDate()+n); return iso(d); }
+function daysBetween(a,b){ return Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/86400000); }
+function fmtDate(s,withYear){ return new Date(s+'T12:00:00').toLocaleDateString('en-US', withYear?{month:'short',day:'numeric',year:'numeric'}:{month:'short',day:'numeric'}); }
+function fmtMonth(s){ return new Date(s+'T12:00:00').toLocaleDateString('en-US',{month:'short',year:'numeric'}); }
+function dayList(from,to){ const out=[]; for(let d=from,i=0; d<=to && i<8000; d=addDays(d,1),i++) out.push(d); return out; }
 
-  setUnit(unit,true);
-  updateSyncUI();
-  render();
-  calcBMI();
-  updateGoalETA();
+// ═══════════════════════════════ UNITS ═══════════════════════════════════════
+function cv(lbs){ return unit==='kg' ? lbs/LB_PER_KG : lbs; }          // unrounded, display unit
+function disp(lbs){ return +cv(lbs).toFixed(1); }
+function dispS(lbs){ return cv(lbs).toFixed(1); }
+function toLbs(v){ return unit==='kg' ? v*LB_PER_KG : +v; }
+
+// ═══════════════════════════════ THEME ═══════════════════════════════════════
+function setTheme(t){
+  document.documentElement.dataset.theme = t;
+  try{ localStorage.setItem('wl_theme', t); }catch(e){}
+  $('themeSel').value = t;
+  const m = document.querySelector('meta[name=theme-color]'); if(m) m.content = t==='glass' ? '#060913' : '#1a1a18';
+  if(chart) renderChart({keepZoom:true});
+}
+function C(name,a){ const v=getComputedStyle(document.documentElement).getPropertyValue('--rgb-'+name).trim(); return 'rgba('+v+','+(a==null?1:a)+')'; }
+function cssVar(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+
+// ═════════════════════════════ PERSISTENCE ═══════════════════════════════════
+function save(){ localStorage.setItem('wl_entries', JSON.stringify(entries)); }
+function saveDirty(){ localStorage.setItem('wl_dirty', JSON.stringify(dirty)); }
+function savePrefs(){ localStorage.setItem('wl_prefs', JSON.stringify(prefs)); }
+function markUp(d){ dirty.up[d]=++rev; delete dirty.del[d]; saveDirty(); }
+function markDel(d){ dirty.del[d]=++rev; delete dirty.up[d]; saveDirty(); }
+
+function loadState(){
+  try{ entries = JSON.parse(localStorage.getItem('wl_entries')||'[]')
+        .map(e=>({date:String(e.date),weight:+e.weight,note:e.note||'',start:!!e.start}))
+        .filter(e=>/^\d{4}-\d{2}-\d{2}$/.test(e.date)&&e.weight>0)
+        .sort((a,b)=>a.date.localeCompare(b.date)); }catch(e){ entries=[]; }
+  try{ dirty = Object.assign({up:{},del:{}}, JSON.parse(localStorage.getItem('wl_dirty')||'{}')); }catch(e){ dirty={up:{},del:{}}; }
+  rev = Math.max(0, ...Object.values(dirty.up), ...Object.values(dirty.del));
+  try{ prefs = Object.assign(prefs, JSON.parse(localStorage.getItem('wl_prefs')||'{}')); }catch(e){}
+  unit = localStorage.getItem('wl_unit')||'lbs';
+  goalWeight = parseFloat(localStorage.getItem('wl_goal'))||null;
+  const stored = localStorage.getItem('gs_url');
+  gsUrl = stored===null ? DEFAULT_GS_URL : stored;       // '' means the user disconnected on purpose
+  gsConnected = !!gsUrl;
+
+  // one-time migration of the old "goal line start date" into a fresh-start marker
+  const legacy = localStorage.getItem('wl_goalDate');
+  if(legacy){
+    if(!entries.some(e=>e.start)){ const first=entries.find(e=>e.date>=legacy); if(first){ first.start=true; markUp(first.date); save(); } }
+    localStorage.removeItem('wl_goalDate');
+  }
 }
 
-function today(){ return new Date().toISOString().slice(0,10); }
-function disp(lbs){ return unit==='kg'?+(lbs/2.20462).toFixed(1):+lbs.toFixed(1); }
-function toLbs(v){ return unit==='kg'?+(v*2.20462):+v; }
+// ═══════════════════════════ PHASES (fresh starts) ═══════════════════════════
+function startDate(){ for(let i=entries.length-1;i>=0;i--) if(entries[i].start) return entries[i].date; return null; }
+function phaseEntries(){ const s=startDate(); return s ? entries.filter(e=>e.date>=s) : entries; }
 
-// ─── UNIT ─────────────────────────────────────────────────────────────────────
-function setUnit(u,silent){
+// ═════════════════════════════ MATH HELPERS ══════════════════════════════════
+function fit(pts, forcedSlope){
+  const n=pts.length; if(n<2) return null;
+  const mx=pts.reduce((a,p)=>a+p.x,0)/n, my=pts.reduce((a,p)=>a+p.y,0)/n;
+  let sxx=0, sxy=0; for(const p of pts){ sxx+=(p.x-mx)**2; sxy+=(p.x-mx)*(p.y-my); }
+  if(sxx===0) return null;
+  const slope = forcedSlope!==undefined ? forcedSlope : sxy/sxx;
+  const intercept = my - slope*mx;
+  let sse=0; for(const p of pts){ const r=p.y-(intercept+slope*p.x); sse+=r*r; }
+  return { n, slope, intercept, mx, sxx, s: n>2 ? Math.sqrt(sse/(n-2)) : 0 };
+}
+const T90=[0,6.314,2.920,2.353,2.132,2.015,1.943,1.895,1.860,1.833,1.812,1.796,1.782,1.771,1.761,1.753,1.746,1.740,1.734,1.729,1.725,1.721,1.717,1.714,1.711,1.708,1.706,1.703,1.701,1.699,1.697];
+function tcrit(df){ return df<1 ? T90[1] : df<=30 ? T90[df] : 1.645; }
+
+// rolling mean over the previous 7 days (by date, not by entry count). list = [{date,v}] in one phase
+function rollingAvg(list, days){
+  days = days||7;
+  return list.map((e,i)=>{ let s=0,n=0; for(let j=i;j>=0;j--){ if(daysBetween(list[j].date,e.date)>=days) break; s+=list[j].v; n++; } return s/n; });
+}
+
+// ═════════════════════════ TREND / FORECAST BASES ════════════════════════════
+const BASIS = { week:{days:7,min:3,label:'last week'}, month:{days:30,min:5,label:'last month'}, overall:{days:0,min:5,label:'overall'} };
+// entries used for a basis: always inside the current phase, anchored on the latest entry
+function basisEntries(key){
+  const base=phaseEntries(); if(!base.length) return [];
+  if(key==='overall') return base;
+  const from=addDays(base[base.length-1].date, -BASIS[key].days);
+  return base.filter(e=>e.date>from);
+}
+function trendFor(key){
+  const win=basisEntries(key);
+  if(win.length<2) return {win,f:null};
+  const base=win[0].date;
+  const pts=win.map(e=>({x:daysBetween(base,e.date), y:cv(e.weight)}));
+  if(pts.length<3 || pts[pts.length-1].x<3) return {win,f:null};   // too little data for a meaningful slope
+  return {win, base, f:fit(pts)};
+}
+function computeForecast(){
+  const b=BASIS[prefs.basis], t=trendFor(prefs.basis);
+  if(t.win.length<b.min) return {ok:false, note:'Need '+b.min+'+ entries in the '+b.label+' to forecast (have '+t.win.length+').'+(startDate()?' Only entries since your fresh start count.':'')};
+  if(!t.f || t.win[t.win.length-1].date===t.win[0].date || daysBetween(t.win[0].date,t.win[t.win.length-1].date)<2)
+    return {ok:false, note:'Entries span less than 2 days — log a few more days to forecast.'};
+  let f=t.f, capped=false; const cap=cv(3)/7;     // never project faster than ±3 lb/week
+  if(Math.abs(f.slope)>cap){
+    const pts=t.win.map(e=>({x:daysBetween(t.base,e.date), y:cv(e.weight)}));
+    f=fit(pts, Math.sign(f.slope)*cap); capped=true;
+  }
+  return { ok:true, f, base:t.base, capped, n:t.win.length, first:t.win[0].date, last:t.win[t.win.length-1].date };
+}
+function predictAt(fc,date){
+  const x=daysBetween(fc.base,date), f=fc.f;
+  const y=f.intercept+f.slope*x;
+  const half=tcrit(f.n-2)*f.s*Math.sqrt(1+1/f.n+((x-f.mx)**2)/f.sxx);
+  return {y, lo:y-half, hi:y+half};
+}
+
+// ═══════════════════════════════ INIT ════════════════════════════════════════
+function init(){
+  loadState();
+  $('themeSel').value = document.documentElement.dataset.theme;
+  $('bmiHFt').value = localStorage.getItem('bmi_ft')||'';
+  $('bmiHIn').value = localStorage.getItem('bmi_in')||'';
+  $('bmiHCm').value = localStorage.getItem('bmi_cm')||'';
+  $('inputDate').value = today();
+  $('fsDate').value = today();
+  $('rangeTo').value = prefs.customTo||today();
+  $('rangeFrom').value = prefs.customFrom||'';
+  $('gsUrl').value = gsUrl;
+  if(goalWeight) $('goalWeight').value = disp(goalWeight);
+  ['inputWeight','inputNote'].forEach(id=>$(id).addEventListener('keydown',e=>{ if(e.key==='Enter') logWeight(); }));
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden && gsConnected && Date.now()-lastSyncAt>30000) syncNow(); });
+  window.addEventListener('online',()=>{ if(gsConnected) syncNow(); });
+
+  setUnit(unit, true);
+  updateSyncUI();
+  render();
+  if(gsConnected) syncNow();
+}
+
+// ═══════════════════════════════ UNIT UI ═════════════════════════════════════
+function setUnit(u, silent){
+  if(!silent && u!==unit) readHeight();            // capture height in the old unit first
   unit=u; localStorage.setItem('wl_unit',u);
-  document.getElementById('btnLbs').classList.toggle('active',u==='lbs');
-  document.getElementById('btnKg').classList.toggle('active',u==='kg');
+  $('btnLbs').classList.toggle('active',u==='lbs');
+  $('btnKg').classList.toggle('active',u==='kg');
   document.querySelectorAll('.unit-label').forEach(el=>el.textContent=u);
-  document.getElementById('bmiHFt').parentElement.style.display=u==='lbs'?'':'none';
-  document.getElementById('bmiHIn').parentElement.style.display=u==='lbs'?'':'none';
-  document.getElementById('bmiHeightCm').style.display=u==='kg'?'':'none';
+  $('bmiHFt').parentElement.style.display = u==='lbs'?'':'none';
+  $('bmiHIn').parentElement.style.display = u==='lbs'?'':'none';
+  $('bmiHeightCm').style.display = u==='kg'?'':'none';
+  if(!silent && heightM>0){                         // carry the height across units
+    const tot=Math.round(heightM/0.0254);
+    $('bmiHFt').value=Math.floor(tot/12); $('bmiHIn').value=tot%12; $('bmiHCm').value=Math.round(heightM*100);
+  }
+  if(goalWeight) $('goalWeight').value = disp(goalWeight);
   if(!silent) render();
 }
 
-// ─── LOG ──────────────────────────────────────────────────────────────────────
-async function logWeight(){
-  const date=document.getElementById('inputDate').value;
-  const raw=parseFloat(document.getElementById('inputWeight').value);
-  const note=document.getElementById('inputNote').value.trim();
-  const alertEl=document.getElementById('logAlert');
-  if(!date||isNaN(raw)||raw<=0){showAlert(alertEl,'⚠ Please enter a valid date and weight.');return;}
-  const w=toLbs(raw);
-  if(w<50||w>1500){showAlert(alertEl,'⚠ Weight seems out of range. Check units.');return;}
-  const idx=entries.findIndex(e=>e.date===date);
-  if(idx>=0) entries[idx]={date,weight:w,note};
-  else entries.push({date,weight:w,note});
+// ═══════════════════════════════ LOGGING ═════════════════════════════════════
+function upsertEntry(e){
+  const i=entries.findIndex(x=>x.date===e.date);
+  if(i>=0) entries[i]=e; else entries.push(e);
   entries.sort((a,b)=>a.date.localeCompare(b.date));
-  save(); render();
+  markUp(e.date); save();
+}
+async function logWeight(){
+  const date=$('inputDate').value, raw=parseFloat($('inputWeight').value), note=$('inputNote').value.trim(), el=$('logAlert');
+  if(!date||isNaN(raw)||raw<=0){ showAlert(el,'⚠ Please enter a valid date and weight.'); return; }
+  const w=toLbs(raw);
+  if(w<50||w>1500){ showAlert(el,'⚠ Weight seems out of range. Check units.'); return; }
+  const old=entries.find(e=>e.date===date);
+  upsertEntry({date, weight:w, note, start: old?old.start:false});   // keep the fresh-start flag if re-logging that day
+  render();
   let msg='✓ Logged '+disp(w)+' '+unit+' on '+date;
-  if(gsConnected){
-    setSyncState('syncing','Syncing...');
-    const ok=await pushToScript(true);
-    msg+=ok?' · synced to Sheets ✓':' · saved locally (sync failed)';
-    setSyncState(ok?'connected':'error',ok?'Synced':'Sync error');
-  }
-  showAlert(alertEl,msg,true);
-  document.getElementById('inputWeight').value='';
-  document.getElementById('inputNote').value='';
+  $('inputWeight').value=''; $('inputNote').value='';
+  showAlert(el,msg,true);
+  if(gsConnected){ const ok=await syncNow(); showAlert(el, msg+(ok?' · synced to Sheets ✓':' · saved locally (sync failed — will retry)'), true); }
 }
-
 function deleteEntry(date){
-  if(!confirm('Delete entry for '+date+'?')) return;
-  entries=entries.filter(e=>e.date!==date);
-  save(); render();
-  if(gsConnected) pushToScript(true);
+  const e=entries.find(x=>x.date===date);
+  if(!confirm('Delete entry for '+date+'?'+(e&&e.start?'\n\nThis is your fresh-start entry; deleting it also removes the fresh start.':''))) return;
+  entries=entries.filter(x=>x.date!==date);
+  markDel(date); save(); render();
+  if(gsConnected) syncNow();
 }
-
-function save(){ localStorage.setItem('wl_entries',JSON.stringify(entries)); }
-
 function showAlert(el,msg,good){
   el.textContent=msg; el.style.borderLeftColor=good?'var(--accent)':'var(--accent3)';
-  el.classList.add('show'); clearTimeout(el._t);
-  el._t=setTimeout(()=>el.classList.remove('show'),4500);
+  el.classList.add('show'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'),4500);
 }
 
-// ─── RENDER ───────────────────────────────────────────────────────────────────
-function render(){ renderStats(); renderChart(); renderTable(); renderTrend(); calcBMI(); updateGoalETA(); }
+// ═══════════════════════════════ RENDER ══════════════════════════════════════
+function render(){
+  readHeight();
+  syncControls();
+  renderStats(); renderChart(); renderTable(); renderTrend(); renderBMI(); renderGoal(); renderFreshStart();
+}
 
 function renderStats(){
-  if(!entries.length) return;
+  const keys=[['yesterday',1],['week',7],['month',30]];
+  if(!entries.length){ keys.forEach(([k])=>{ $('sv-'+k).textContent='—'; $('sv-'+k).className='stat-value'; $('sd-'+k).textContent='No prior entry'; $('sd-'+k).className='stat-delta delta-neutral'; }); return; }
   const latest=entries[entries.length-1];
-  const latestDate=new Date(latest.date+'T12:00:00');
-  [{key:'yesterday',days:1},{key:'week',days:7},{key:'month',days:30}].forEach(c=>{
-    const target=new Date(latestDate); target.setDate(target.getDate()-c.days);
-    const tStr=target.toISOString().slice(0,10);
-    const prior=entries.filter(e=>e.date<=tStr&&e.date!==latest.date);
+  keys.forEach(([k,days])=>{
+    const tStr=addDays(latest.date,-days);
+    const prior=entries.filter(e=>e.date<=tStr && e.date!==latest.date);
     const ref=prior.length?prior[prior.length-1]:null;
-    const sv=document.getElementById('sv-'+c.key), sd=document.getElementById('sd-'+c.key);
-    if(!ref){ sv.textContent=disp(latest.weight); sv.className='stat-value'; sd.textContent='No prior entry'; sd.className='stat-delta delta-neutral'; return; }
+    const sv=$('sv-'+k), sd=$('sd-'+k);
+    sv.textContent=dispS(latest.weight);
+    if(!ref){ sv.className='stat-value'; sd.textContent='No prior entry'; sd.className='stat-delta delta-neutral'; return; }
     const diff=latest.weight-ref.weight;
-    sv.textContent=disp(latest.weight);
     sv.className='stat-value'+(diff>0?' positive':diff<0?' negative':'');
-    if(diff===0){sd.textContent='No change';sd.className='stat-delta delta-neutral';}
-    else{sd.textContent=(diff>0?'▲ +':'▼ −')+disp(Math.abs(diff))+' '+unit+' vs '+ref.date; sd.className='stat-delta '+(diff>0?'delta-up':'delta-down');}
+    if(Math.abs(diff)<0.005){ sd.textContent='No change'; sd.className='stat-delta delta-neutral'; }
+    else { sd.textContent=(diff>0?'▲ +':'▼ −')+disp(Math.abs(diff))+' '+unit+' vs '+ref.date; sd.className='stat-delta '+(diff>0?'delta-up':'delta-down'); }
   });
 }
 
-function setRange(days,btn){
-  chartRange=days;
-  // only deactivate the history tabs (first .tabs group)
-  btn.closest('.tabs').querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
-  btn.classList.add('active');
-  renderChart();
+// ─── chart controls ───
+function setRange(r){ prefs.range=r; savePrefs(); syncControls(); renderChart(); }
+function setCustom(){ prefs.customFrom=$('rangeFrom').value; prefs.customTo=$('rangeTo').value; savePrefs(); renderChart(); }
+function setForecast(d){ prefs.forecast=d; savePrefs(); syncControls(); renderChart(); }
+function setBasis(b){ prefs.basis=b; savePrefs(); syncControls(); renderChart(); }
+function setShowPrev(v){ prefs.showPrev=!!v; savePrefs(); renderChart({keepZoom:true}); }
+function syncControls(){
+  const S=startDate();
+  if(prefs.range==='START' && !S) prefs.range='ALL';
+  document.querySelectorAll('#rangeTabs .tab').forEach(b=>b.classList.toggle('active', b.dataset.range===prefs.range));
+  $('rg-START').style.display = S ? '' : 'none';
+  $('customRange').style.display = prefs.range==='CUSTOM' ? 'flex' : 'none';
+  document.querySelectorAll('#fcTabs .tab').forEach(b=>b.classList.toggle('active', +b.dataset.fc===prefs.forecast));
+  document.querySelectorAll('#basisTabs .tab').forEach(b=>b.classList.toggle('active', b.dataset.basis===prefs.basis));
+  $('basisTabs').style.opacity = prefs.forecast>0 ? 1 : .45;
+  $('prevToggle').style.display = (S && entries.some(e=>e.date<S)) ? 'flex' : 'none';
+  $('showPrev').checked = prefs.showPrev;
 }
-function setForecast(days,btn){
-  forecastDays=days;
-  btn.closest('.tabs').querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
-  btn.classList.add('active');
-  document.getElementById('fcLegend').style.display=days>0?'':'none';
-  renderChart();
-}
-
-function showZoomControls(){
-  document.getElementById('resetZoomBtn').style.display='block';
-  document.getElementById('zoomHint').style.display='none';
-}
-function resetZoom(){
-  if(chart) chart.resetZoom();
-  document.getElementById('resetZoomBtn').style.display='none';
-  document.getElementById('zoomHint').style.display='inline';
-  setTimeout(()=>document.getElementById('zoomHint').style.display='none',2000);
-}
-
+function showZoomControls(){ $('resetZoomBtn').style.display='inline-block'; $('zoomHint').style.display='none'; }
+function resetZoom(){ if(chart) chart.resetZoom(); $('resetZoomBtn').style.display='none'; }
 function toggleTrace(el){
-  const trace=el.dataset.trace;
-  if(hiddenTraces.has(trace)){
-    hiddenTraces.delete(trace);
-    el.classList.remove('hidden');
-  } else {
-    hiddenTraces.add(trace);
-    el.classList.add('hidden');
-  }
-  // Show/hide datasets on existing chart without full re-render
-  if(chart){
-    chart.data.datasets.forEach(ds=>{
-      if(trace==='BMI'){
-        // BMI trace key matches all BMI threshold datasets
-        if(ds.label.startsWith('BMI')){
-          ds.hidden=hiddenTraces.has('BMI');
-        }
-      } else if(trace==='Forecast (current trend)'){
-        if(ds.label==='Forecast (current trend)'||ds.label==='_upper'||ds.label==='_lower'){
-          ds.hidden=hiddenTraces.has('Forecast (current trend)');
-        }
-      } else {
-        if(ds.label===trace) ds.hidden=hiddenTraces.has(trace);
-      }
-    });
-    chart.update();
-  }
-}
-function movingAvg(data,w){ return data.map((_,i)=>{ const s=data.slice(Math.max(0,i-w+1),i+1); return s.reduce((a,b)=>a+b,0)/s.length; }); }
-
-function addDays(dateStr, n){
-  const d=new Date(dateStr+'T12:00:00'); d.setDate(d.getDate()+n);
-  return d.toISOString().slice(0,10);
+  const g=el.dataset.trace;
+  if(hiddenTraces.has(g)){ hiddenTraces.delete(g); el.classList.remove('hidden'); } else { hiddenTraces.add(g); el.classList.add('hidden'); }
+  renderChart({keepZoom:true});          // rebuild so the y-axis re-fits to what is visible
 }
 
-function renderChart(){
-  const ctx=document.getElementById('weightChart').getContext('2d');
-  let filtered=[...entries];
-  if(chartRange>0){ const c=new Date(); c.setDate(c.getDate()-chartRange); filtered=entries.filter(e=>e.date>=c.toISOString().slice(0,10)); }
+function chartWindow(){
+  const t=today(), first=entries.length?entries[0].date:t, S=startDate();
+  const presets={'1W':7,'2W':14,'1M':30,'3M':90,'6M':180,'1Y':365};
+  let from, to=t;
+  if(presets[prefs.range]) from=addDays(t,-presets[prefs.range]);
+  else if(prefs.range==='YTD') from=t.slice(0,4)+'-01-01';
+  else if(prefs.range==='START') from=S||first;
+  else if(prefs.range==='CUSTOM'){ from=prefs.customFrom||first; to=prefs.customTo||t; }
+  else from=first;
+  if(prefs.range!=='CUSTOM' && entries.length && entries[entries.length-1].date>to) to=entries[entries.length-1].date;
+  if(from>to){ const x=from; from=to; to=x; }
+  if(entries.length && from<first) from=first;            // never show empty space before your first entry
+  if(from>to) from=to;
+  return {from,to};
+}
 
-  // ── Build labels: historical + future dates if forecast on ──
-  const histLabels=filtered.map(e=>e.date);
-  const futureLabels=[];
-  if(forecastDays>0 && entries.length){
-    const lastDate=entries[entries.length-1].date;
-    for(let i=1;i<=forecastDays;i+=3) futureLabels.push(addDays(lastDate,i));
-    // always include exact last day
-    futureLabels.push(addDays(lastDate,forecastDays));
-  }
-  const allLabels=[...histLabels,...futureLabels];
-  const splitIdx=histLabels.length; // where history ends / future begins
+function renderChart(opts){
+  opts=opts||{};
+  const t=today(), S=startDate();
+  const {from,to}=chartWindow();
+  const doForecast = prefs.forecast>0 && entries.length>0 && to>=t;
+  const end = doForecast ? addDays(to, prefs.forecast) : to;
+  const labels = dayList(from,end);
+  const idx = new Map(labels.map((d,i)=>[d,i]));
+  const place = (pairs)=>{ const a=new Array(labels.length).fill(null); pairs.forEach(([d,v])=>{ const i=idx.get(d); if(i!==undefined) a[i]=v; }); return a; };
 
-  const weights=filtered.map(e=>disp(e.weight));
-  const avg7=movingAvg(weights,7);
+  const inWin = entries.filter(e=>e.date>=from && e.date<=to);
+  const cur  = inWin.filter(e=>!S||e.date>=S);
+  const prev = (S && prefs.showPrev) ? inWin.filter(e=>e.date<S) : [];
 
-  // ── Forecast: linear regression — need 7+ entries for reliable projection ──
-  let forecastActual=[], forecastBand=[], forecastNote='';
-  const MIN_FORECAST_ENTRIES=7;
-  if(forecastDays>0 && entries.length>=MIN_FORECAST_ENTRIES){
-    // Use last 30 days if we have enough, otherwise all entries
-    const regCutoff=new Date(); regCutoff.setDate(regCutoff.getDate()-30);
-    const regCutoffStr=regCutoff.toISOString().slice(0,10);
-    const regEntries=entries.filter(e=>e.date>=regCutoffStr);
-    const regSrc=regEntries.length>=MIN_FORECAST_ENTRIES?regEntries:entries;
-    const regBase=new Date(regSrc[0].date+'T12:00:00');
-    const regPoints=regSrc.map(e=>({x:(new Date(e.date+'T12:00:00')-regBase)/86400000,y:disp(e.weight)}));
-    const n=regPoints.length;
-    const sumX=regPoints.reduce((s,p)=>s+p.x,0);
-    const sumY=regPoints.reduce((s,p)=>s+p.y,0);
-    const sumXY=regPoints.reduce((s,p)=>s+p.x*p.y,0);
-    const sumXX=regPoints.reduce((s,p)=>s+p.x*p.x,0);
-    let slope=(n*sumXY-sumX*sumY)/(n*sumXX-sumX*sumX);
-    // Cap slope: never project faster than ±3 lbs/week (0.43/day)
-    const maxSlopePerDay = unit==='kg' ? (3/2.20462/7) : (3/7);
-    slope=Math.max(-maxSlopePerDay, Math.min(maxSlopePerDay, slope));
-    const intercept=(sumY-slope*sumX)/n;
-    // residuals for confidence band
-    const residuals=regPoints.map(p=>Math.abs(p.y-(intercept+slope*p.x)));
-    const stdErr=Math.sqrt(residuals.reduce((s,r)=>s+r*r,0)/n);
+  // 7-day average (current phase only), computed over the whole phase then clipped to the window
+  const pAll=phaseEntries(), pAvg=rollingAvg(pAll.map(e=>({date:e.date,v:cv(e.weight)})));
+  const avgMap=new Map(pAll.map((e,i)=>[e.date,+pAvg[i].toFixed(2)]));
 
-    const lastEntry=entries[entries.length-1];
-    const lastDate=new Date(lastEntry.date+'T12:00:00');
-    const lastActual=disp(lastEntry.weight);
-    const daysToLast=(lastDate-regBase)/86400000;
-    const predAtLast=intercept+slope*daysToLast;
-    const offset=lastActual-predAtLast;
+  // pace lines anchored on the start of the current phase
+  const anchor=pAll[0];
+  const paceLine=(perWeek)=>{ if(!anchor) return labels.map(()=>null);
+    const r=cv(perWeek)/7; return labels.map(d=>d<anchor.date?null:+(cv(anchor.weight)-r*daysBetween(anchor.date,d)).toFixed(2)); };
 
-    futureLabels.forEach(d=>{
-      const days=(new Date(d+'T12:00:00')-regBase)/86400000;
-      const pred=+(intercept+slope*days+offset).toFixed(2);
-      forecastActual.push(pred);
-      forecastBand.push({upper:+(pred+stdErr*1.5).toFixed(2), lower:+(pred-stdErr*1.5).toFixed(2)});
-    });
-    forecastNote='Based on '+regSrc.length+' entries · '+(slope*7).toFixed(2)+' '+unit+'/wk trend';
-  } else if(forecastDays>0 && entries.length<MIN_FORECAST_ENTRIES){
-    forecastNote='Need '+MIN_FORECAST_ENTRIES+'+ entries for forecast (have '+entries.length+')';
-  }
-
-  // Update forecast note in UI
-  let fcNoteEl=document.getElementById('forecastNote');
-  if(!fcNoteEl){
-    fcNoteEl=document.createElement('div');
-    fcNoteEl.id='forecastNote';
-    fcNoteEl.style.cssText='font-family:DM Mono,monospace;font-size:11px;color:var(--text3);margin-top:6px;min-height:16px;';
-    const legendWrap=document.getElementById('chartLegend');
-    if(legendWrap&&legendWrap.parentElement) legendWrap.parentElement.insertAdjacentElement('afterend',fcNoteEl);
-  }
-  fcNoteEl.textContent=forecastDays>0?forecastNote:'';
-
-  // ── Goal lines across full label range ──
-  let goal2w=[], goal1w=[];
-  if(allLabels.length){
-    const anchorEntry=goalDate?(entries.find(e=>e.date>=goalDate)||entries[0]):entries[0];
-    const anchorDate=new Date(anchorEntry.date+'T12:00:00');
-    const anchorW=disp(anchorEntry.weight);
-    const rate2=unit==='kg'?(2/2.20462/7):(2/7);
-    const rate1=unit==='kg'?(1/2.20462/7):(1/7);
-    goal2w=allLabels.map(d=>{const days=(new Date(d+'T12:00:00')-anchorDate)/86400000;return +(anchorW-rate2*days).toFixed(2);});
-    goal1w=allLabels.map(d=>{const days=(new Date(d+'T12:00:00')-anchorDate)/86400000;return +(anchorW-rate1*days).toFixed(2);});
-  }
-
-  // ── Datasets ──
-  // Actual weight: only for historical labels, null for future
-  const weightData=allLabels.map((l,i)=>i<splitIdx?weights[i]:null);
-  const avg7Data=allLabels.map((l,i)=>i<splitIdx?(avg7[i]||null):null);
-
-  // Forecast trend: null for history, values for future (+ bridge point)
-  const forecastData=allLabels.map((l,i)=>{
-    if(i===splitIdx-1) return weights[weights.length-1]; // bridge
-    if(i>=splitIdx) return forecastActual[i-splitIdx]||null;
-    return null;
-  });
-  // Upper/lower band
-  const upperData=allLabels.map((l,i)=>{
-    if(i===splitIdx-1) return weights[weights.length-1];
-    if(i>=splitIdx) return forecastBand[i-splitIdx]?forecastBand[i-splitIdx].upper:null;
-    return null;
-  });
-  const lowerData=allLabels.map((l,i)=>{
-    if(i===splitIdx-1) return weights[weights.length-1];
-    if(i>=splitIdx) return forecastBand[i-splitIdx]?forecastBand[i-splitIdx].lower:null;
-    return null;
-  });
-
-  const datasets=[
-    {label:'Weight',data:weightData,borderColor:'rgba(184,224,74,0.9)',backgroundColor:'rgba(184,224,74,0.08)',pointBackgroundColor:'rgba(184,224,74,1)',pointRadius:(d)=>d.dataIndex<splitIdx&&weights.length<=60?4:0,pointHoverRadius:6,tension:0.3,fill:true,order:2,spanGaps:false},
-    {label:'7-day avg',data:avg7Data,borderColor:'rgba(184,224,74,0.4)',borderDash:[6,4],pointRadius:0,tension:0.4,fill:false,order:3,spanGaps:false},
-  ];
-
-  if(forecastDays>0 && forecastActual.length){
-    // upper band fill
-    datasets.push({label:'_upper',data:upperData,borderColor:'transparent',backgroundColor:'rgba(255,200,80,0.08)',pointRadius:0,fill:'+1',tension:0.3,order:7,spanGaps:false});
-    // lower band
-    datasets.push({label:'_lower',data:lowerData,borderColor:'transparent',backgroundColor:'transparent',pointRadius:0,fill:false,tension:0.3,order:8,spanGaps:false});
-    // forecast trend line
-    datasets.push({label:'Forecast (current trend)',data:forecastData,borderColor:'rgba(255,200,80,0.9)',borderDash:[6,3],backgroundColor:'transparent',pointRadius:(ctx)=>ctx.dataIndex===splitIdx-1?0:0,pointHoverRadius:5,tension:0.3,fill:false,order:6,spanGaps:false});
-  }
-
-  if(goal2w.length) datasets.push({label:'−2 lbs/wk',data:goal2w,borderColor:'rgba(74,159,224,0.9)',borderDash:[5,3],pointRadius:0,tension:0.1,fill:false,order:4});
-  if(goal1w.length) datasets.push({label:'−1 lb/wk',data:goal1w,borderColor:'rgba(74,224,180,0.7)',borderDash:[2,4],pointRadius:0,tension:0.1,fill:false,order:5});
-
-  // BMI thresholds
-  const bmiThresholds=[
-    {bmi:18.5,label:'BMI 18.5 Underweight',color:'rgba(74,159,224,0.5)'},
-    {bmi:25,  label:'BMI 25 Normal/Over',  color:'rgba(184,224,74,0.5)'},
-    {bmi:30,  label:'BMI 30 Over/Obese',   color:'rgba(224,196,74,0.5)'},
-    {bmi:35,  label:'BMI 35 Obese II',     color:'rgba(224,74,122,0.4)'},
-  ];
-  if(heightM>0 && allLabels.length){
-    bmiThresholds.forEach(t=>{
-      const wDisp=unit==='kg'?+(t.bmi*heightM*heightM).toFixed(1):+(t.bmi*heightM*heightM*2.20462).toFixed(1);
-      datasets.push({label:t.label+' ('+wDisp+' '+unit+')',data:allLabels.map(()=>wDisp),borderColor:t.color,borderWidth:1,borderDash:[3,6],pointRadius:0,tension:0,fill:false,order:10});
-    });
-  }
-
-  // Add shaded future region via a vertical "today" visual using background
-  const allVals=weightData.concat(avg7Data).concat(forecastActual).concat(goal2w).concat(goal1w).filter(v=>v!==null);
-  const minV=allVals.length?Math.min(...allVals)-3:100, maxV=allVals.length?Math.max(...allVals)+3:200;
-
-  // Today marker plugin
-  const todayStr=new Date().toISOString().slice(0,10);
-  const todayPlugin={
-    id:'todayLine',
-    afterDraw(chart){
-      const idx=chart.data.labels.indexOf(todayStr);
-      if(idx<0) return;
-      const {ctx,chartArea,scales}=chart;
-      const x=scales.x.getPixelForValue(idx);
-      ctx.save();
-      ctx.setLineDash([4,4]);
-      ctx.strokeStyle='rgba(255,255,255,0.15)';
-      ctx.lineWidth=1;
-      ctx.beginPath(); ctx.moveTo(x,chartArea.top); ctx.lineTo(x,chartArea.bottom); ctx.stroke();
-      ctx.fillStyle='rgba(255,255,255,0.25)';
-      ctx.font='10px DM Mono, monospace';
-      ctx.fillText('today',x+4,chartArea.top+14);
-      // shade future area
-      if(forecastDays>0){
-        ctx.fillStyle='rgba(255,200,80,0.03)';
-        ctx.fillRect(x,chartArea.top,chartArea.right-x,chartArea.bottom-chartArea.top);
+  // forecast
+  let fc=null, fcLine=null, fcUp=null, fcLo=null, goalHit=null, note=[];
+  if(doForecast){
+    fc=computeForecast();
+    if(fc.ok){
+      const startD = fc.last>=from ? fc.last : from;
+      fcLine=new Array(labels.length).fill(null); fcUp=fcLine.slice(); fcLo=fcLine.slice();
+      labels.forEach((d,i)=>{ if(d>=startD){ const p=predictAt(fc,d); fcLine[i]=+p.y.toFixed(2); fcUp[i]=+p.hi.toFixed(2); fcLo[i]=+p.lo.toFixed(2); } });
+      if(goalWeight && fc.f.slope<0){
+        const y0=predictAt(fc,fc.last).y, g=cv(goalWeight);
+        if(y0>g) goalHit=addDays(fc.last, Math.ceil((y0-g)/(-fc.f.slope)));
       }
-      ctx.restore();
-    }
-  };
+      note.push('Forecast from '+BASIS[prefs.basis].label+' ('+fc.n+' entries, '+fmtDate(fc.first)+' → '+fmtDate(fc.last)+'): '
+        +(fc.f.slope*7>0?'+':'')+(fc.f.slope*7).toFixed(2)+' '+unit+'/wk'+(fc.capped?' (capped at ±3 lb/wk)':'')+'. Shaded band ≈ 90% range.'
+        +(goalHit?' Reaches goal ≈ '+fmtMonth(goalHit)+'.':''));
+    } else note.push(fc.note);
+  }
+  if(!inWin.length) note.unshift('No entries in this range — try a longer one.');
+  $('chartNote').textContent = note.join('  ·  ');
 
+  // ── datasets (each carries a "group" used by the legend toggles) ──
+  const ptR = cur.length<=60 ? 3.5 : 0;
+  const weightFill = ctx=>{ const a=ctx.chart.chartArea; if(!a) return C('weight',.08);
+    const g=ctx.chart.ctx.createLinearGradient(0,a.top,0,a.bottom); g.addColorStop(0,C('weight',.26)); g.addColorStop(1,C('weight',0)); return g; };
+  const ds=[];
+  ds.push({group:'weight', label:'Weight', data:place(cur.map(e=>[e.date,disp(e.weight)])), borderColor:C('weight',.95), backgroundColor:weightFill, pointBackgroundColor:C('weight',1), pointBorderColor:C('weight',1), pointRadius:ptR, pointHoverRadius:6, tension:.2, fill:true, spanGaps:true, order:2});
+  if(prev.length) ds.push({group:'prev', label:'Before fresh start', data:place(prev.map(e=>[e.date,disp(e.weight)])), borderColor:C('prev',.75), pointBackgroundColor:C('prev',.9), pointBorderColor:C('prev',.9), borderWidth:1.5, pointRadius:prev.length<=60?3:0, pointHoverRadius:5, tension:.2, fill:false, spanGaps:true, order:3});
+  ds.push({group:'avg', label:'7-day avg', data:place(cur.map(e=>[e.date,avgMap.get(e.date)])), borderColor:C('avg',.5), borderDash:[6,4], pointRadius:0, tension:.3, fill:false, spanGaps:true, order:3});
+  if(fcLine){
+    ds.push({group:'forecast', label:'_upper', data:fcUp, borderColor:'transparent', backgroundColor:C('fc',.10), pointRadius:0, fill:'+1', tension:.2, order:7});
+    ds.push({group:'forecast', label:'_lower', data:fcLo, borderColor:'transparent', backgroundColor:'transparent', pointRadius:0, fill:false, tension:.2, order:8});
+    ds.push({group:'forecast', label:'Forecast', data:fcLine, borderColor:C('fc',.95), borderDash:[6,3], pointRadius:0, pointHoverRadius:5, tension:0, fill:false, order:6});
+  }
+  ds.push({group:'g2', label:'−2 lb/wk pace', data:paceLine(2), borderColor:C('g2',.9),  borderDash:[5,3], pointRadius:0, tension:0, fill:false, order:4});
+  ds.push({group:'g1', label:'−1 lb/wk pace', data:paceLine(1), borderColor:C('g1',.85), borderDash:[2,4], pointRadius:0, tension:0, fill:false, order:5});
+  if(goalWeight) ds.push({group:'goal', label:'Goal weight', data:labels.map(()=>+cv(goalWeight).toFixed(1)), borderColor:C('goal',.55), borderDash:[10,5], borderWidth:1.5, pointRadius:0, tension:0, fill:false, order:9});
+  if(heightM>0){
+    [[18.5,'BMI 18.5 Underweight','bmi1'],[25,'BMI 25 Normal/Over','bmi2'],[30,'BMI 30 Over/Obese','bmi3'],[35,'BMI 35 Obese II','bmi4']].forEach(([b,name,c])=>{
+      const w=+cv(b*heightM*heightM*LB_PER_KG).toFixed(1);
+      ds.push({group:'bmi', label:name+' ('+w+' '+unit+')', data:labels.map(()=>w), borderColor:C(c,.5), borderWidth:1, borderDash:[3,6], pointRadius:0, tension:0, fill:false, order:10});
+    });
+  }
+  ds.forEach(d=>{ if(hiddenTraces.has(d.group)) d.hidden=true; });
+
+  // legend visibility
+  $('lg-prev').style.display = (S && prefs.showPrev && entries.some(e=>e.date<S)) ? '' : 'none';
+  $('lg-goal').style.display = goalWeight ? '' : 'none';
+  $('lg-forecast').style.display = doForecast ? '' : 'none';
+  $('lg-bmi').style.display = heightM>0 ? '' : 'none';
+  document.querySelectorAll('#chartLegend .legend-item').forEach(el=>el.classList.toggle('hidden', hiddenTraces.has(el.dataset.trace)));
+
+  // y-axis fits what is visible (pace lines only count up to today so a long forecast doesn't squash the data)
+  let lo=Infinity, hi=-Infinity;
+  ds.filter(d=>!d.hidden && ['weight','prev','avg','forecast','g2','g1','goal'].includes(d.group) && d.label[0]!=='_')
+    .forEach(d=>d.data.forEach((v,i)=>{ if(v==null||!isFinite(v)) return; if((d.group==='g2'||d.group==='g1') && labels[i]>to) return; lo=Math.min(lo,v); hi=Math.max(hi,v); }));
+  const yAxis={ grid:{color:C('grid',.07)}, ticks:{color:C('tick',1), font:{family:'DM Mono',size:10}} };
+  if(isFinite(lo)){ const pad=Math.max(1,(hi-lo)*.06); yAxis.min=Math.floor(lo-pad); yAxis.max=Math.ceil(hi+pad);
+    const span=yAxis.max-yAxis.min; yAxis.ticks.callback=v=>v.toFixed(span<6?1:0)+' '+unit; }
+  else yAxis.ticks.callback=v=>v+' '+unit;
+
+  // markers: today, fresh start, forecast shading
+  const markers={id:'markers', afterDraw(ch){
+    const {ctx,chartArea:a,scales:{x}}=ch, L=ch.data.labels;
+    const vline=(date,color,text)=>{ const i=L.indexOf(date); if(i<0) return null; const px=x.getPixelForValue(i); if(px<a.left||px>a.right) return null;
+      ctx.save(); ctx.setLineDash([4,4]); ctx.strokeStyle=color; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(px,a.top); ctx.lineTo(px,a.bottom); ctx.stroke();
+      ctx.setLineDash([]); ctx.fillStyle=color; ctx.font='10px DM Mono, monospace'; ctx.fillText(text,px+4,a.top+12); ctx.restore(); return px; };
+    if(S) vline(S, cssVar('--accent2'), 'fresh start');
+    const px=vline(t,'rgba(255,255,255,.28)','today');
+    if(px!==null && doForecast){ ctx.save(); ctx.fillStyle=C('fc',.035); ctx.fillRect(px,a.top,a.right-px,a.bottom-a.top); ctx.restore(); }
+  }};
+
+  // keep zoom across rebuilds that only change styling/visibility
+  let zoomState=null;
+  if(opts.keepZoom && chart && chart.isZoomedOrPanned && chart.isZoomedOrPanned()) zoomState={min:chart.scales.x.min,max:chart.scales.x.max};
   if(chart) chart.destroy();
-  document.getElementById('zoomHint').style.display='inline';
-  setTimeout(()=>{ const h=document.getElementById('zoomHint'); if(h) h.style.display='none'; },3000);
-  chart=new Chart(ctx,{
+  if(!hintShown && entries.length){ hintShown=true; $('zoomHint').style.display='inline'; setTimeout(()=>{ $('zoomHint').style.display='none'; },3500); }
+  $('resetZoomBtn').style.display='none';
+
+  const tick=function(val){ const lab=this.getLabelForValue(val); return labels.length>400 ? fmtMonth(lab) : fmtDate(lab); };
+  chart=new Chart($('weightChart').getContext('2d'),{
     type:'line',
-    data:{labels:allLabels,datasets},
+    data:{labels, datasets:ds},
     options:{
-      responsive:true,
-      maintainAspectRatio:false,
-      interaction:{mode:'index',intersect:false},
+      responsive:true, maintainAspectRatio:false, animation:{duration:opts.keepZoom?0:300},
+      interaction:{mode:'index', intersect:false},
       plugins:{
         legend:{display:false},
         zoom:{
-          zoom:{
-            wheel:{enabled:true},
-            pinch:{enabled:true},
-            mode:'x',
-            onZoom(){showZoomControls();}
-          },
-          pan:{
-            enabled:true,
-            mode:'x',
-            onPan(){showZoomControls();}
-          }
+          limits:{x:{min:'original',max:'original'}},
+          zoom:{wheel:{enabled:true}, pinch:{enabled:true}, mode:'x', onZoom(){showZoomControls();}},
+          pan:{enabled:true, mode:'x', onPan(){showZoomControls();}}
         },
         tooltip:{
-          backgroundColor:'#1c1f1e',borderColor:'#2a2e2c',borderWidth:1,
-          titleColor:'#8a9490',bodyColor:'#e8ede9',
-          titleFont:{family:'DM Mono',size:11},bodyFont:{family:'DM Mono',size:13},padding:12,
-          filter:item=>!item.dataset.label.startsWith('_'),
+          backgroundColor:C('tipbg',.96), borderColor:cssVar('--border'), borderWidth:1,
+          titleColor:cssVar('--text2'), bodyColor:C('tiptext',1),
+          titleFont:{family:'DM Mono',size:11}, bodyFont:{family:'DM Mono',size:12}, padding:12,
+          filter:item=>{ if(item.dataset.label[0]==='_'||item.parsed.y==null) return false;
+            if(item.dataset.group==='bmi'){ const y=item.chart.scales.y; return item.parsed.y>=y.min && item.parsed.y<=y.max; } return true; },
           callbacks:{
-            title:i=>i[0].label+(i[0].dataIndex>=splitIdx?' (forecast)':''),
-            label:i=>{
-              if(i.dataset.label.startsWith('BMI')) return i.dataset.label;
-              return i.dataset.label+': '+i.parsed.y.toFixed(1)+' '+unit;
-            }
+            title:i=>i[0].label+((doForecast&&entries.length&&i[0].label>entries[entries.length-1].date)?' (forecast)':''),
+            label:i=>i.dataset.group==='bmi' ? i.dataset.label : i.dataset.label+': '+i.parsed.y.toFixed(1)+' '+unit
           }
         }
       },
       scales:{
-        x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#5a6460',font:{family:'DM Mono',size:10},maxTicksLimit:10,maxRotation:0}},
-        y:{min:minV,max:maxV,grid:{color:'rgba(255,255,255,0.06)'},ticks:{color:'#5a6460',font:{family:'DM Mono',size:10},callback:v=>v.toFixed(0)+' '+unit}}
+        x:{grid:{color:C('grid',.04)}, ticks:{color:C('tick',1), font:{family:'DM Mono',size:10}, maxTicksLimit:9, maxRotation:0, callback:tick}},
+        y:yAxis
       }
     },
-    plugins:[todayPlugin]
+    plugins:[markers]
   });
+  if(zoomState){ chart.zoomScale('x',zoomState,'none'); showZoomControls(); }
 }
 
+// ─── history table ───
 function renderTable(){
-  const tbody=document.getElementById('historyBody'), empty=document.getElementById('historyEmpty'), table=document.getElementById('historyTable');
-  if(!entries.length){empty.style.display='';table.style.display='none';return;}
+  const tbody=$('historyBody'), empty=$('historyEmpty'), table=$('historyTable');
+  if(!entries.length){ empty.style.display=''; table.style.display='none'; return; }
   empty.style.display='none'; table.style.display='';
-  const rev=[...entries].reverse();
-  tbody.innerHTML=rev.map((e,i)=>{
-    const prev=entries[entries.length-1-i-1];
-    const diff=prev?disp(e.weight)-disp(prev.weight):null;
-    const diffStr=diff===null?'—':(diff>0?`<span class="delta-up">▲ +${diff.toFixed(1)}</span>`:diff<0?`<span class="delta-down">▼ ${diff.toFixed(1)}</span>`:'<span class="delta-neutral">–</span>');
-    const idx2=entries.findIndex(x=>x.date===e.date);
-    const slice=entries.slice(Math.max(0,idx2-6),idx2+1).map(x=>disp(x.weight));
-    const avg=(slice.reduce((a,b)=>a+b,0)/slice.length).toFixed(1);
-    return `<tr><td style="font-family:'DM Mono',monospace;color:var(--text2)">${e.date}</td><td style="font-family:'DM Serif Display',serif;font-size:1.1rem">${disp(e.weight)} <span style="font-family:'DM Mono',monospace;font-size:10px;color:var(--text3)">${unit}</span></td><td style="font-family:'DM Mono',monospace;font-size:12px">${diffStr}</td><td style="font-family:'DM Mono',monospace;font-size:12px;color:var(--text2)">${avg}</td><td style="font-size:12px;color:var(--text3)">${e.note||''}</td><td><button class="del-btn" onclick="deleteEntry('${e.date}')">✕</button></td></tr>`;
-  }).join('');
+  const ph=[]; let p=0; entries.forEach(e=>{ if(e.start) p++; ph.push(p); });
+  const curPhase=p;
+  const avgs=entries.map((e,i)=>{ let s=0,n=0; for(let j=i;j>=0&&ph[j]===ph[i];j--){ if(daysBetween(entries[j].date,e.date)>=7) break; s+=cv(entries[j].weight); n++; } return s/n; });
+  let html='';
+  for(let i=entries.length-1;i>=0;i--){
+    const e=entries[i], prev=entries[i-1];
+    const diff=prev ? disp(e.weight)-disp(prev.weight) : null;
+    const diffStr=diff===null?'—':(diff>0.04?'<span class="delta-up">▲ +'+diff.toFixed(1)+'</span>':diff<-0.04?'<span class="delta-down">▼ '+diff.toFixed(1)+'</span>':'<span class="delta-neutral">–</span>');
+    html+='<tr class="'+(curPhase>0&&ph[i]<curPhase?'phase-prev':'')+'">'
+      +'<td style="font-family:\'DM Mono\',monospace;color:var(--text2)">'+esc(e.date)+'</td>'
+      +'<td style="font-family:var(--font-display);font-size:1.1rem">'+disp(e.weight)+' <span style="font-family:\'DM Mono\',monospace;font-size:10px;color:var(--text3)">'+unit+'</span></td>'
+      +'<td style="font-family:\'DM Mono\',monospace;font-size:12px">'+diffStr+'</td>'
+      +'<td style="font-family:\'DM Mono\',monospace;font-size:12px;color:var(--text2)">'+avgs[i].toFixed(1)+'</td>'
+      +'<td style="font-size:12px;color:var(--text3)">'+(e.start?'<span class="badge-start">⟳ Fresh start</span>':'')+esc(e.note)+'</td>'
+      +'<td><button class="del-btn" onclick="deleteEntry(\''+esc(e.date)+'\')">✕</button></td></tr>';
+  }
+  tbody.innerHTML=html;
 }
 
-
-// ─── TREND ANALYSIS ───────────────────────────────────────────────────────────
-function linReg(points){
-  // points = [{x:daysSinceFirst, y:weight}]
-  const n=points.length;
-  if(n<2) return null;
-  const sumX=points.reduce((s,p)=>s+p.x,0);
-  const sumY=points.reduce((s,p)=>s+p.y,0);
-  const sumXY=points.reduce((s,p)=>s+p.x*p.y,0);
-  const sumXX=points.reduce((s,p)=>s+p.x*p.x,0);
-  const slope=(n*sumXY - sumX*sumY)/(n*sumXX - sumX*sumX);
-  return slope; // weight change per day
-}
-
+// ─── trend cards ───
 function renderTrend(){
-  const periods=[{days:7,id:'7'},{days:30,id:'30'}];
-  periods.forEach(({days,id})=>{
-    const rateEl=document.getElementById('trend'+id+'-rate');
-    const subEl=document.getElementById('trend'+id+'-sub');
-    const paceEl=document.getElementById('trend'+id+'-pace');
-
-    const cutoff=new Date(); cutoff.setDate(cutoff.getDate()-days);
-    const cutoffStr=cutoff.toISOString().slice(0,10);
-    const slice=entries.filter(e=>e.date>=cutoffStr);
-
-    if(slice.length<2){
-      rateEl.textContent='—'; rateEl.className='trend-rate flat';
-      subEl.textContent=slice.length<1?'No data in period':'Need 2+ entries';
-      paceEl.innerHTML=''; return;
+  const S=startDate();
+  $('tO-title').textContent = S ? 'Since fresh start · '+fmtDate(S,true) : 'Overall';
+  [['W','week'],['M','month'],['O','overall']].forEach(([id,key])=>{
+    const rate=$('t'+id+'-rate'), sub=$('t'+id+'-sub'), span=$('t'+id+'-span'), pace=$('t'+id+'-pace');
+    const t=trendFor(key);
+    if(!t.f){
+      rate.textContent='—'; rate.className='trend-rate flat';
+      sub.textContent = t.win.length<1 ? 'No data yet' : 'Need 3+ entries over 3+ days'; span.textContent=''; pace.innerHTML=''; return;
     }
-
-    const base=new Date(slice[0].date+'T12:00:00');
-    const points=slice.map(e=>({
-      x:(new Date(e.date+'T12:00:00')-base)/86400000,
-      y:disp(e.weight)
-    }));
-
-    const slopePerDay=linReg(points);
-    const slopePerWeek=slopePerDay*7;
-    const absSPW=Math.abs(slopePerWeek);
-    const losing=slopePerWeek<-0.05;
-    const gaining=slopePerWeek>0.05;
-
-    rateEl.textContent=(slopePerWeek>0?'+':'')+slopePerWeek.toFixed(2);
-    rateEl.className='trend-rate '+(losing?'losing':gaining?'gaining':'flat');
-    subEl.textContent=(losing?'losing':gaining?'gaining':'holding')+' per week · '+(slopePerDay*30).toFixed(1)+' '+unit+'/mo projected';
-
-    // Pace comparison bars
-    const paces=[
-      {label:'-2/wk', target:2, color:'rgba(74,159,224,0.85)'},
-      {label:'-1/wk', target:1, color:'rgba(74,224,180,0.7)'},
-      {label:'0',     target:0.05, color:'rgba(184,224,74,0.4)'},
-    ];
-    // Show how close actual rate is to each target (only if losing)
-    const closest=losing ? paces.reduce((best,p)=>{
-      return Math.abs(absSPW-p.target)<Math.abs(absSPW-best.target)?p:best;
-    },paces[0]) : null;
-
-    paceEl.innerHTML=paces.map(p=>{
-      const match=closest&&closest.label===p.label;
-      const pct=losing?Math.min(100,(absSPW/p.target)*100):0;
-      const fillPct=p.target===0?0:Math.min(100,(absSPW/Math.max(p.target,0.01))*100);
-      return '<div class="pace-row">'
-        +'<div style="width:42px;font-size:11px;color:'+(match?'var(--text)':'var(--text3)')+';font-weight:'+(match?'600':'400')+'">'+p.label+'</div>'
-        +'<div class="pace-bar-wrap"><div class="pace-bar" style="width:'+fillPct+'%;background:'+p.color+'"></div></div>'
-        +'<div class="pace-label" style="color:'+(match?p.color:'var(--text3)')+';">'+(match?'← closest':'')+'</div>'
-        +'</div>';
+    const perWeek=t.f.slope*7, abs=Math.abs(perWeek), losing=perWeek<-0.05, gaining=perWeek>0.05;
+    rate.textContent=(perWeek>0?'+':'')+perWeek.toFixed(2);
+    rate.className='trend-rate '+(losing?'losing':gaining?'gaining':'flat');
+    sub.textContent=(losing?'losing':gaining?'gaining':'holding steady')+' · '+(t.f.slope*30>0?'+':'')+(t.f.slope*30).toFixed(1)+' '+unit+'/mo pace';
+    span.textContent=fmtDate(t.win[0].date)+' → '+fmtDate(t.win[t.win.length-1].date)+' · '+t.win.length+' entries';
+    pace.innerHTML=[[2,'g2'],[1,'g1']].map(([target,c])=>{
+      const pct=losing?Math.min(100,abs/cv(target)*100):0;
+      return '<div class="pace-row"><div class="pace-name">−'+target+' lb/wk</div><div class="pace-bar-wrap"><div class="pace-bar" style="width:'+pct+'%;background:'+C(c,.9)+'"></div></div><div class="pace-pct">'+Math.round(pct)+'%</div></div>';
     }).join('');
   });
 }
 
-// ─── BMI ──────────────────────────────────────────────────────────────────────
-function calcBMI(){
-  // heightM is a global — do NOT redeclare with let/var
-  let localH=0;
-  if(unit==='lbs'){ const ft=parseFloat(document.getElementById('bmiHFt').value)||0, inch=parseFloat(document.getElementById('bmiHIn').value)||0; localStorage.setItem('bmi_ft',ft); localStorage.setItem('bmi_in',inch); if(!ft&&!inch){heightM=0;hideBMI();return;} localH=(ft*12+inch)*0.0254; }
-  else{ const cm=parseFloat(document.getElementById('bmiHCm').value)||0; localStorage.setItem('bmi_cm',cm); if(!cm){heightM=0;hideBMI();return;} localH=cm/100; }
-  heightM=localH;
-  document.getElementById('bmiLegend').style.display='';
-  const latestW=entries.length?entries[entries.length-1].weight:null;
-  if(!latestW){hideBMI();return;}
-  const bmi=(latestW/2.20462)/(heightM*heightM);
-  document.getElementById('bmiResult').style.display='';
-  document.getElementById('bmiEmpty').style.display='none';
-  document.getElementById('bmiValue').textContent=bmi.toFixed(1);
-  let cat,color;
-  if(bmi<18.5){cat='Underweight';color='#4a9fe0';}else if(bmi<25){cat='Normal weight';color='#b8e04a';}else if(bmi<30){cat='Overweight';color='#e0c44a';}else{cat='Obese';color='#e04a7a';}
-  document.getElementById('bmiCat').textContent=cat; document.getElementById('bmiCat').style.color=color;
-  document.getElementById('bmiNeedle').style.left=Math.min(100,Math.max(0,(bmi-16)/(40-16)*100))+'%';
+// ─── BMI ───
+function readHeight(){
+  let h=0;
+  if(unit==='lbs'){ const ft=parseFloat($('bmiHFt').value)||0, inch=parseFloat($('bmiHIn').value)||0; localStorage.setItem('bmi_ft',ft||''); localStorage.setItem('bmi_in',inch||''); h=(ft*12+inch)*0.0254; }
+  else { const cm=parseFloat($('bmiHCm').value)||0; localStorage.setItem('bmi_cm',cm||''); h=cm/100; }
+  heightM = h>0 ? h : 0;
 }
-function hideBMI(){document.getElementById('bmiResult').style.display='none';document.getElementById('bmiEmpty').style.display='';}
+function onHeight(){ readHeight(); renderBMI(); renderChart({keepZoom:true}); }
+function renderBMI(){
+  const latest=entries.length?entries[entries.length-1].weight:null;
+  if(!(heightM>0) || !latest){ $('bmiResult').style.display='none'; $('bmiEmpty').style.display=''; return; }
+  const bmi=(latest/LB_PER_KG)/(heightM*heightM);
+  $('bmiResult').style.display=''; $('bmiEmpty').style.display='none';
+  $('bmiValue').textContent=bmi.toFixed(1);
+  const [cat,col]= bmi<18.5?['Underweight','rgb(var(--rgb-bmi1))'] : bmi<25?['Normal weight','rgb(var(--rgb-bmi2))'] : bmi<30?['Overweight','rgb(var(--rgb-bmi3))'] : ['Obese','rgb(var(--rgb-bmi4))'];
+  $('bmiCat').textContent=cat; $('bmiCat').style.color=col;
+  $('bmiNeedle').style.left=Math.min(100,Math.max(0,(bmi-16)/(40-16)*100))+'%';
+}
 
-// ─── GOAL ─────────────────────────────────────────────────────────────────────
+// ─── goal ───
 function saveGoal(){
-  const gwRaw=parseFloat(document.getElementById('goalWeight').value);
-  const gd=document.getElementById('goalDate').value;
-  if(!isNaN(gwRaw)&&gwRaw>0){goalWeight=toLbs(gwRaw);localStorage.setItem('wl_goal',goalWeight);}
-  if(gd){goalDate=gd;localStorage.setItem('wl_goalDate',gd);}
-  updateGoalETA(); renderChart();
+  const raw=parseFloat($('goalWeight').value);
+  if(!isNaN(raw)&&raw>0){ goalWeight=toLbs(raw); localStorage.setItem('wl_goal',goalWeight); }
+  else if($('goalWeight').value===''){ goalWeight=null; localStorage.removeItem('wl_goal'); }
+  renderGoal(); renderChart({keepZoom:true});
 }
-function updateGoalETA(){
-  const el=document.getElementById('goalETA');
-  if(!goalWeight||!entries.length){el.textContent='';return;}
-  const latest=entries[entries.length-1], diff=latest.weight-goalWeight;
-  if(diff<=0){el.innerHTML='<span style="color:var(--accent)">🎯 Goal reached!</span>';return;}
-  const eta=new Date(); eta.setDate(eta.getDate()+(diff/2)*30.44);
-  const eta2w=new Date(); eta2w.setDate(eta2w.getDate()+(diff/2)*7);
-  const eta1w=new Date(); eta1w.setDate(eta1w.getDate()+(diff/1)*7);
-  el.innerHTML=`<span style="color:var(--text2)">${disp(Math.abs(diff))} ${unit} to go<br>
-    <span style="color:rgba(74,159,224,0.9)">−2/wk:</span> <strong style="color:var(--accent)">${eta2w.toLocaleDateString('en-CA',{month:'short',year:'numeric'})}</strong> &nbsp;
-    <span style="color:rgba(74,224,180,0.8)">−1/wk:</span> <strong style="color:var(--accent2)">${eta1w.toLocaleDateString('en-CA',{month:'short',year:'numeric'})}</strong>
-  </span>`;
+function renderGoal(){
+  const el=$('goalETA');
+  const pe=phaseEntries();
+  if(!goalWeight||!pe.length){ el.innerHTML=''; return; }
+  const latest=pe[pe.length-1], diff=latest.weight-goalWeight;
+  if(diff<=0){ el.innerHTML='<span style="color:var(--accent)">🎯 Goal reached!</span>'; return; }
+  const left=cv(diff), t=today();
+  const at=w=>fmtMonth(addDays(t, Math.ceil(left/cv(w)*7)));
+  let html='<span style="color:var(--text2)"><strong style="color:var(--text)">'+left.toFixed(1)+' '+unit+'</strong> to go<br>'
+    +'<span style="color:rgb(var(--rgb-g2))">−2 lb/wk:</span> <strong style="color:var(--accent)">'+at(2)+'</strong> &nbsp; '
+    +'<span style="color:rgb(var(--rgb-g1))">−1 lb/wk:</span> <strong style="color:var(--accent2)">'+at(1)+'</strong>';
+  const fc=computeForecast();
+  if(fc.ok && fc.f.slope<0){ const y0=predictAt(fc,fc.last).y, g=cv(goalWeight);
+    if(y0>g) html+='<br><span style="color:rgb(var(--rgb-fc))">Your '+BASIS[prefs.basis].label+' pace:</span> <strong>'+fmtMonth(addDays(fc.last,Math.ceil((y0-g)/(-fc.f.slope))))+'</strong>'; }
+  el.innerHTML=html+'</span>';
 }
 
-// ─── EXPORT ───────────────────────────────────────────────────────────────────
+// ─── fresh start ───
+function renderFreshStart(){
+  const S=startDate(), el=$('fsCurrent'), latest=entries.length?entries[entries.length-1]:null;
+  $('fsWeight').placeholder = latest ? String(disp(latest.weight)) : '0.0';
+  if(S){
+    const e=entries.find(x=>x.date===S), d=daysBetween(S,today());
+    el.innerHTML='Current fresh start: <strong>'+fmtDate(S,true)+'</strong> at '+disp(e.weight)+' '+unit
+      +' · '+(d>=0?d+' days ago':'in '+(-d)+' days')+' <button class="link-btn" onclick="clearStart()">remove</button>';
+  } else el.textContent='No fresh start set — trends and pace lines use all of your data.';
+}
+async function startFresh(){
+  const date=$('fsDate').value||today(), raw=parseFloat($('fsWeight').value), el=$('fsAlert');
+  const ex=entries.find(e=>e.date===date);
+  let w;
+  if(!isNaN(raw)&&raw>0) w=toLbs(raw); else if(ex) w=ex.weight; else { showAlert(el,'⚠ Enter a starting weight for '+date+'.'); return; }
+  if(w<50||w>1500){ showAlert(el,'⚠ Weight seems out of range. Check units.'); return; }
+  upsertEntry({date, weight:w, note:ex?ex.note:'', start:true});
+  $('fsWeight').value='';
+  render();
+  showAlert(el,'✓ Fresh start set for '+fmtDate(date,true)+'. Earlier entries are kept.',true);
+  if(gsConnected) syncNow();
+}
+function clearStart(){
+  const S=startDate(); if(!S) return;
+  const e=entries.find(x=>x.date===S); e.start=false; markUp(S); save(); render();
+  if(gsConnected) syncNow();
+}
+
+// ═══════════════════════════════ EXPORT ══════════════════════════════════════
 function exportCSV(){
-  if(!entries.length){alert('No data to export.');return;}
-  const rows=[['Date','Weight (lbs)','Weight (kg)','Note']];
-  entries.forEach(e=>rows.push([e.date,e.weight.toFixed(1),(e.weight/2.20462).toFixed(1),e.note||'']));
+  if(!entries.length){ alert('No data to export.'); return; }
+  const q=c=>'"'+String(c).replace(/"/g,'""')+'"';
+  const rows=[['Date','Weight (lbs)','Weight (kg)','Fresh start','Note']];
+  entries.forEach(e=>rows.push([e.date,e.weight.toFixed(1),(e.weight/LB_PER_KG).toFixed(1),e.start?'yes':'',e.note||'']));
   const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(c=>`"${c}"`).join(',')).join('\n')],{type:'text/csv'}));
+  a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));
   a.download='weightlog.csv'; a.click();
 }
 
-// ─── APPS SCRIPT SYNC ─────────────────────────────────────────────────────────
-function toggleSyncPanel(){
-  document.getElementById('syncPanelBody').classList.toggle('open');
-  document.getElementById('syncChevron').classList.toggle('open');
-}
-
-function setSyncMsg(msg,type=''){
-  const el=document.getElementById('syncMsg'); el.textContent=msg; el.className='sync-msg'+(type?' '+type:'');
-}
-
+// ═══════════════════════════════ SYNC ════════════════════════════════════════
+// Safety model: every sync is  pull → merge → push-if-changed.  A device can never overwrite the sheet with a
+// stale or empty local copy. Rules: local edits not yet confirmed (dirty) win; local deletes are applied;
+// local-only entries are kept and sent up; everything else takes the sheet's value.
+function toggleSyncPanel(){ $('syncPanelBody').classList.toggle('open'); $('syncChevron').classList.toggle('open'); }
+function setSyncMsg(msg,type){ const el=$('syncMsg'); el.textContent=msg; el.className='sync-msg'+(type?' '+type:''); }
 function setSyncState(state,label){
-  const badge=document.getElementById('syncBadge'), dot=document.getElementById('syncDot');
-  badge.className='sync-badge'+(state!=='local'?' '+state:'');
-  dot.className='sync-dot'+(state==='syncing'?' pulse':'');
-  document.getElementById('syncLabel').textContent=label;
+  $('syncBadge').className='sync-badge'+(state!=='local'?' '+state:'');
+  $('syncDot').className='sync-dot'+(state==='syncing'?' pulse':'');
+  $('syncLabel').textContent=label;
 }
-
 function updateSyncUI(){
-  document.getElementById('btnPush').disabled=!gsConnected;
-  document.getElementById('btnPull').disabled=!gsConnected;
-  document.getElementById('syncPanelStatus').textContent=gsConnected?'Connected':'Not configured';
-  document.getElementById('syncPanelStatus').style.color=gsConnected?'var(--accent2)':'var(--text3)';
-  setSyncState(gsConnected?'connected':'local', gsConnected?'Sheets synced':'Local only');
+  $('btnSync').disabled=!gsConnected;
+  $('syncPanelStatus').textContent=gsConnected?'Connected':'Not configured';
+  $('syncPanelStatus').style.color=gsConnected?'var(--accent2)':'var(--text3)';
+  setSyncState(gsConnected?'connected':'local', gsConnected?'Sheets sync':'Local only');
 }
-
 function normaliseRemote(raw){
-  return (raw||[])
-    .map(r=>({
-      date: String(r.date||'').trim().replace(/^["']+|["']+$/g,''), // strip any wrapping quotes
-      weight: parseFloat(r.weight),
-      note: String(r.note||'')
-    }))
-    .filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r.date) && !isNaN(r.weight) && r.weight>0);
+  return (raw||[]).map(r=>{
+    let note=String(r.note||''), start=false; const m=note.match(/^\s*\[start\]\s*/i);
+    if(m){ start=true; note=note.slice(m[0].length); }
+    return { date:String(r.date||'').trim().replace(/^["']+|["']+$/g,''), weight:parseFloat(r.weight), note, start };
+  }).filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r.date) && !isNaN(r.weight) && r.weight>0);
 }
-
-function mergeRemote(remote){
-  const remoteMap={};
-  remote.forEach(r=>remoteMap[r.date]=r);
-  const localOnly=entries.filter(e=>!remoteMap[e.date]);
-  entries=[...localOnly,...remote].sort((a,b)=>a.date.localeCompare(b.date));
-  save(); render();
+function sig(list){ return list.map(e=>e.date+'|'+e.weight.toFixed(2)+'|'+(e.note||'')+'|'+(e.start?1:0)).join(';'); }
+function mergeEntries(remote){
+  const map=new Map(remote.map(r=>[r.date,r]));
+  Object.keys(dirty.del).forEach(d=>map.delete(d));
+  const local=new Map(entries.map(e=>[e.date,e]));
+  Object.keys(dirty.up).forEach(d=>{ if(local.has(d)) map.set(d,local.get(d)); });
+  entries.forEach(e=>{ if(!map.has(e.date) && !(e.date in dirty.del)) map.set(e.date,e); });
+  return [...map.values()].sort((a,b)=>a.date.localeCompare(b.date));
 }
-
-async function connectScript(){
-  const url=document.getElementById('gsUrl').value.trim();
-  if(!url||!url.includes('script.google.com')){setSyncMsg('⚠ Please enter a valid Apps Script Web App URL.','err');return;}
-  setSyncMsg('Testing connection...','');
-  setSyncState('syncing','Connecting...');
-  try{
-    const res=await fetch(url,{redirect:'follow'});
-    if(!res.ok) throw new Error('HTTP '+res.status);
-    const data=await res.json();
-    if(!data.ok) throw new Error(data.error||'Script returned an error');
-    gsUrl=url; gsConnected=true;
-    localStorage.setItem('gs_url',url);
-    updateSyncUI();
-    const remote=normaliseRemote(data.entries);
-    mergeRemote(remote);
-    setSyncMsg('✓ Connected. Pulled '+remote.length+' entries from Sheets.','ok');
-  }catch(e){
-    setSyncMsg('✗ Connection failed: '+e.message+'. Make sure you deployed as "Anyone" and the URL ends in /exec','err');
-    setSyncState('error','Connection failed');
-  }
+async function pushEntries(list){
+  const res=await fetch(gsUrl,{ method:'POST', redirect:'follow', headers:{'Content-Type':'text/plain'},   // Apps Script needs text/plain from a browser
+    body:JSON.stringify({action:'push', entries:list.map(e=>({date:e.date, weight:e.weight.toFixed(2), note:(e.start?'[start] ':'')+(e.note||'')}))}) });
+  if(!res.ok) throw new Error('HTTP '+res.status);
+  const data=await res.json(); if(!data.ok) throw new Error(data.error||'Script error');
 }
-
-function disconnectScript(){
-  gsConnected=false; gsUrl='';
-  localStorage.removeItem('gs_url');
-  document.getElementById('gsUrl').value='';
-  updateSyncUI(); setSyncMsg('Disconnected.','');
-}
-
-async function pullFromScript(){
-  if(!gsConnected) return;
-  setSyncState('syncing','Pulling...'); setSyncMsg('Fetching from Sheets...','');
-  try{
-    const res=await fetch(gsUrl,{redirect:'follow'});
-    if(!res.ok) throw new Error('HTTP '+res.status);
-    const data=await res.json();
-    if(!data.ok) throw new Error(data.error||'Script error');
-    const remote=normaliseRemote(data.entries);
-    mergeRemote(remote);
-    setSyncMsg('✓ Pulled '+remote.length+' entries.','ok');
-    setSyncState('connected','Synced');
-  }catch(e){
-    setSyncMsg('✗ Pull failed: '+e.message,'err'); setSyncState('error','Pull failed');
-  }
-}
-
-async function pushToScript(silent=false){
+function syncNow(opts){ syncChain=syncChain.then(()=>doSync(opts||{})).catch(()=>false); return syncChain; }
+async function doSync(opts){
   if(!gsConnected) return false;
-  if(!silent){setSyncState('syncing','Pushing...'); setSyncMsg('Writing to Sheets...','');}
+  setSyncState('syncing','Syncing…'); if(opts.manual) setSyncMsg('Syncing with Sheets…');
   try{
-    const res=await fetch(gsUrl,{
-      method:'POST', redirect:'follow',
-      headers:{'Content-Type':'text/plain'}, // Apps Script requires text/plain for POST from browser
-      body:JSON.stringify({action:'push', entries:entries.map(e=>({date:e.date,weight:e.weight.toFixed(1),note:e.note||''}))})
-    });
-    if(!res.ok) throw new Error('HTTP '+res.status);
-    const data=await res.json();
-    if(!data.ok) throw new Error(data.error||'Script error');
-    if(!silent){setSyncMsg(`✓ Pushed ${entries.length} entries to Sheets.`,'ok'); setSyncState('connected','Synced');}
+    const res=await fetch(gsUrl,{redirect:'follow'}); if(!res.ok) throw new Error('HTTP '+res.status);
+    const data=await res.json(); if(!data.ok) throw new Error(data.error||'Script error');
+    const remote=normaliseRemote(data.entries);
+    const snap={up:Object.assign({},dirty.up), del:Object.assign({},dirty.del)};
+    const merged=mergeEntries(remote);
+    const needPush = sig(merged)!==sig(remote);
+    entries=merged; save(); render();
+    if(needPush) await pushEntries(merged);
+    Object.keys(snap.up).forEach(d=>{ if(dirty.up[d]===snap.up[d]) delete dirty.up[d]; });
+    Object.keys(snap.del).forEach(d=>{ if(dirty.del[d]===snap.del[d]) delete dirty.del[d]; });
+    saveDirty(); lastSyncAt=Date.now();
+    setSyncState('connected','Synced');
+    if(opts.manual) setSyncMsg('✓ Synced — '+merged.length+' entries'+(needPush?' (your changes were sent to Sheets)':'')+'.','ok');
     return true;
   }catch(e){
-    if(!silent){setSyncMsg('✗ Push failed: '+e.message,'err'); setSyncState('error','Push failed');}
+    setSyncState('error','Sync failed');
+    setSyncMsg('✗ Sync failed: '+e.message+'. Your data is safe on this device and will sync next time.','err');
     return false;
   }
+}
+async function connectScript(){
+  const url=$('gsUrl').value.trim();
+  if(!url||!url.includes('script.google.com')){ setSyncMsg('⚠ Please enter a valid Apps Script Web App URL.','err'); return; }
+  const prevUrl=gsUrl, prevConn=gsConnected;
+  gsUrl=url; gsConnected=true; updateSyncUI();
+  const ok=await syncNow({manual:true});
+  if(ok){ localStorage.setItem('gs_url',url); }
+  else { gsUrl=prevUrl; gsConnected=prevConn; updateSyncUI(); setSyncState('error','Connection failed');
+    setSyncMsg('✗ Could not connect. Check the URL ends in /exec and the deployment access is "Anyone".','err'); }
+}
+function disconnectScript(){
+  gsConnected=false; gsUrl=''; localStorage.setItem('gs_url','');       // '' = disconnected on purpose (the built-in default won't come back)
+  $('gsUrl').value=''; updateSyncUI(); setSyncMsg('Disconnected. Data stays on this device.','');
 }
 
 init();

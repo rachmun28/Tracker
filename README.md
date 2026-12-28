@@ -1,59 +1,55 @@
-# WeightLog — Personal Weight Tracker
+# WeightLog
 
-A sleek, offline-capable weight tracking app. No backend required — all data is stored in your browser's localStorage.
+A single-file weight tracker (`index.html`) for GitHub Pages. No build step. Data lives in your browser and optionally syncs to a Google Sheet.
 
 ## Features
+- Log weight with notes; compare with yesterday / last week / last month
+- Progress chart with 7-day average, −2 and −1 lb/week pace lines, goal line, BMI threshold lines
+- **Range:** 1W · 2W · 1M · 3M · 6M · 1Y · YTD · Since start · All · Custom dates
+- **Forecast:** 1/3/6/12 months, based on last week, last month or overall trend (with a 90% band)
+- Trend analysis: last 7 days, last 30 days, and overall / since fresh start
+- **Fresh start:** set a new start date and weight. Trends, pace lines, forecast and goal ETA restart from it. Older entries are never deleted; they stay in History, in the sheet and in the CSV, and show faded on the chart.
+- Themes: **Throne of Glass** (default) and Classic
+- Google Sheets sync (pull → merge → push, so one device can't overwrite another)
 
-- **Weight logging** with date and optional notes
-- **Comparison stats** — vs yesterday, last week, last month
-- **Progress chart** with 7-day moving average trendline + goal line
-- **−2 lbs/month goal line** overlaid on chart
-- **BMI calculator** built in (lbs/ft or kg/cm)
-- **Goal tracking** with ETA calculator
-- **Chart range filters** — 30d / 90d / 6mo / All
-- **lbs ↔ kg toggle**
-- **CSV export**
-- **Full history table** with per-entry deletion
+## Google Sheets setup
+1. In a Sheet: **Extensions → Apps Script**, paste the script below, save.
+2. **Deploy → New deployment → Web app**, Execute as **Me**, access **Anyone**. Later edits: **Manage deployments → Edit → New version** (keeps the URL).
+3. Paste the `/exec` URL into the app's sync panel and click **Connect & Sync**.
 
-## Deploy to GitHub Pages
+The fresh-start marker is stored in the Note column as a `[start]` prefix, so no script change is needed beyond the one below.
 
-### Option 1 — New repo (quickest)
-
-1. Go to https://github.com/new
-2. Name it `weightlog` (or anything you like)
-3. Make it **Public**
-4. Click **Create repository**
-5. Upload `index.html` via the web UI (drag & drop or "Add file")
-6. Go to **Settings → Pages**
-7. Source: `Deploy from a branch` → branch: `main` → folder: `/ (root)`
-8. Click **Save** — your site will be live at:
-   `https://<your-username>.github.io/weightlog/`
-
-### Option 2 — GitHub CLI
-
-```bash
-git init
-git add index.html README.md
-git commit -m "Initial WeightLog deploy"
-gh repo create weightlog --public --push --source=.
-# Then enable Pages in repo Settings → Pages
+```js
+function fmt(v){
+  if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  return String(v).trim();
+}
+function doGet() {
+  const sh = SpreadsheetApp.getActiveSheet();
+  const last = sh.getLastRow();
+  const rows = last < 2 ? [] : sh.getRange(2, 1, last - 1, 3).getValues();
+  const entries = rows
+    .map(r => ({ date: fmt(r[0]), weight: parseFloat(r[1]), note: String(r[2] || '') }))
+    .filter(e => /^\d{4}-\d{2}-\d{2}$/.test(e.date) && e.weight > 0);
+  return ContentService.createTextOutput(JSON.stringify({ ok: true, entries }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+function doPost(e) {
+  const body = JSON.parse(e.postData.contents);
+  if (body.action === 'push') {
+    const sh = SpreadsheetApp.getActiveSheet();
+    sh.clearContents();
+    sh.getRange(1, 1, 1, 3).setValues([['Date', 'Weight (lbs)', 'Note']]);
+    const rows = body.entries.map(x => [x.date, x.weight, x.note || '']);
+    if (rows.length) {
+      sh.getRange(2, 1, rows.length, 1).setNumberFormat('@');
+      sh.getRange(2, 1, rows.length, 3).setValues(rows);
+    }
+    SpreadsheetApp.flush();
+  }
+  return ContentService.createTextOutput(JSON.stringify({ ok: true }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
 ```
 
-### Option 3 — Git CLI
-
-```bash
-git init
-git add index.html
-git commit -m "Initial commit"
-git remote add origin https://github.com/YOUR_USERNAME/weightlog.git
-git push -u origin main
-# Then enable Pages in repo Settings → Pages
-```
-
-## Data Privacy
-
-All data is stored **locally in your browser** using `localStorage`. Nothing is sent to any server. To transfer data between devices, use the **Export CSV** button.
-
-## Customizing the Goal Rate
-
-The −2 lbs/month rate is fixed in the chart. To change it, open `index.html` and search for `rate =` in the `renderChart` function and update the value.
+Note: the Web app URL is public in this repo's `index.html`; anyone with it can read or overwrite the sheet. Clear the default URL in the code if you'd rather keep it private.
