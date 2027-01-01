@@ -730,7 +730,10 @@ function renderChart(opts){
   const t=today(), S=startDate();
   const {from,to}=chartWindow();
   const doForecast = prefs.forecast>0 && entries.length>0 && to>=t;
-  const end = doForecast ? addDays(to, prefs.forecast) : to;
+  // pace lines need room to be seen: always show at least 4 weeks from the window start (e.g. right after a fresh start)
+  const MIN_SPAN=28, shortWin = daysBetween(from,to)<MIN_SPAN && prefs.range!=='CUSTOM';
+  let end = doForecast ? addDays(to, prefs.forecast) : to;
+  if(shortWin && end<addDays(from,MIN_SPAN)) end=addDays(from,MIN_SPAN);
   const labels = dayList(from,end);
   const idx = new Map(labels.map((d,i)=>[d,i]));
   const place = (pairs)=>{ const a=new Array(labels.length).fill(null); pairs.forEach(([d,v])=>{ const i=idx.get(d); if(i!==undefined) a[i]=v; }); return a; };
@@ -802,7 +805,7 @@ function renderChart(opts){
   // y-axis fits what is visible (pace lines only count up to today so a long forecast doesn't squash the data)
   let lo=Infinity, hi=-Infinity;
   ds.filter(d=>!d.hidden && ['weight','prev','avg','forecast','g2','g1','goal'].includes(d.group) && d.label[0]!=='_')
-    .forEach(d=>d.data.forEach((v,i)=>{ if(v==null||!isFinite(v)) return; if((d.group==='g2'||d.group==='g1') && labels[i]>to) return; lo=Math.min(lo,v); hi=Math.max(hi,v); }));
+    .forEach(d=>d.data.forEach((v,i)=>{ if(v==null||!isFinite(v)) return; if((d.group==='g2'||d.group==='g1') && labels[i]>to && !shortWin) return; lo=Math.min(lo,v); hi=Math.max(hi,v); }));
   const yAxis={ grid:{color:C('grid',.07)}, ticks:{color:C('tick',1), font:{family:'DM Mono',size:10}} };
   if(isFinite(lo)){ const pad=Math.max(1,(hi-lo)*.06); yAxis.min=Math.floor(lo-pad); yAxis.max=Math.ceil(hi+pad);
     const span=yAxis.max-yAxis.min; yAxis.ticks.callback=v=>v.toFixed(span<6?1:0)+' '+unit; }
